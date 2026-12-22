@@ -48,6 +48,7 @@ COLOR_TEXT_BG = (32, 32, 32)
 _APP_DIR = Path(__file__).resolve().parent.parent          # .../app
 _REPO_FONT_DIR = _APP_DIR / "assets" / "fonts"
 _FONT_CANDIDATES = (
+    str(_REPO_FONT_DIR / "MapleMono-NF-CN-Regular.ttf"),
     str(_REPO_FONT_DIR / "wqy-microhei.ttc"),
     str(_REPO_FONT_DIR / "NotoSansCJK-Regular.ttc"),
     str(_REPO_FONT_DIR / "SourceHanSansCN-Regular.otf"),

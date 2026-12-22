@@ -7,6 +7,7 @@
  */
 (async function () {
   await requireAuth();
+  try { await document.fonts.load('12px MapleMono'); } catch {}
   mountTopbar('tasks');
 
   /** decision_evidence 是 JSON 字符串；美观输出，解析失败时原样显示。 */
@@ -306,7 +307,7 @@
     const dw = natW * scale, dh = natH * scale;
     const ox = (overlay.width - dw) / 2, oy = (overlay.height - dh) / 2;
     ctx.lineWidth = 2;
-    ctx.font = '12px ui-monospace, Consolas, monospace';
+    ctx.font = '12px MapleMono, ui-monospace, Consolas, monospace';
 
     // ---- 警戒区域：半透明填充 + 橙色轮廓，画在检测框下层 ----
     if (showRegions) {
@@ -327,7 +328,7 @@
 
         // 区域名（canvas 能用系统字体，中文正常显示）
         const nm = r.name || `区域${r.id}`;
-        ctx.font = '12px ui-monospace, Consolas, monospace';
+        ctx.font = '12px MapleMono, ui-monospace, Consolas, monospace';
         const nw = ctx.measureText(nm).width;
         const nx = ox + rp[0][0] * dw, ny = oy + rp[0][1] * dh;
         ctx.fillStyle = 'rgba(180,83,9,.92)';
@@ -336,7 +337,7 @@
         ctx.fillText(nm, nx + 4, ny + 12);
 
         ctx.lineWidth = 2;
-        ctx.font = '12px ui-monospace, Consolas, monospace';
+        ctx.font = '12px MapleMono, ui-monospace, Consolas, monospace';
       }
     }
 

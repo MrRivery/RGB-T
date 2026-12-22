@@ -9,6 +9,7 @@
  */
 (async function () {
   await requireAuth();
+  try { await document.fonts.load('12px MapleMono'); } catch {}
   mountTopbar('tasks');
 
   const canvas = $('#stage');
@@ -259,7 +260,7 @@
   }
 
   function labelWithHalo(text, x, y, W, pal) {
-    ctx.font = `${Math.max(13, Math.round(W / 60))}px ui-monospace, monospace`;
+    ctx.font = `${Math.max(13, Math.round(W / 60))}px MapleMono, ui-monospace, Consolas, monospace`;
     ctx.lineWidth = Math.max(3, Math.round(W / 200));
     ctx.strokeStyle = pal.halo;
     ctx.strokeText(text, x, y);
