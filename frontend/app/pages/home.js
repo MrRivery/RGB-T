@@ -788,10 +788,10 @@ function initAlerts() {
       const x2 = Number(a2[0]) * W, y2 = Number(a2[1]) * H;
       if (Math.hypot(x2 - x1, y2 - y1) < 0.5) return '';
       const ang = Math.atan2(y2 - y1, x2 - x1);
-      const lx = x2 - size * Math.cos(ang - 0.5);
-      const ly = y2 - size * Math.sin(ang - 0.5);
-      const rx = x2 - size * Math.cos(ang + 0.5);
-      const ry = y2 - size * Math.sin(ang + 0.5);
+      const lx = x2 - size * Math.cos(ang - 0.44);
+      const ly = y2 - size * Math.sin(ang - 0.44);
+      const rx = x2 - size * Math.cos(ang + 0.44);
+      const ry = y2 - size * Math.sin(ang + 0.44);
       return `<polygon points="${x2.toFixed(2)},${y2.toFixed(2)} ${lx.toFixed(2)},${ly.toFixed(2)} ${rx.toFixed(2)},${ry.toFixed(2)}" fill="${color}"/>`;
     }
 
@@ -830,8 +830,8 @@ function initAlerts() {
 
       const W = Number(a.media_width) || 640;
       const H = Number(a.media_height) || 512;
-      const arrowSize = Math.max(12, W * 0.027);
-      const arrowCurrent = Math.max(16, W * 0.038);
+      const arrowSize = Math.max(9, W * 0.02);
+      const arrowCurrent = Math.max(9, W * 0.019);
       const parts = [];
       parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#eef3f8"/>`);
       parts.push(`<rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" fill="none" stroke="rgba(100,116,139,.45)" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
@@ -872,7 +872,7 @@ function initAlerts() {
             const tipy = ay1 + (ay2 - ay1) * 0.72;
             const ang = Math.atan2(ay2 - ay1, ax2 - ax1);
             if (Math.hypot(ax2 - ax1, ay2 - ay1) > 0.5) {
-              parts.push(`<polygon points="${tipx.toFixed(2)},${tipy.toFixed(2)} ${(tipx - arrowCurrent * Math.cos(ang - 0.5)).toFixed(2)},${(tipy - arrowCurrent * Math.sin(ang - 0.5)).toFixed(2)} ${(tipx - arrowCurrent * Math.cos(ang + 0.5)).toFixed(2)},${(tipy - arrowCurrent * Math.sin(ang + 0.5)).toFixed(2)}" fill="#ef4444"/>`);
+              parts.push(`<polygon points="${tipx.toFixed(2)},${tipy.toFixed(2)} ${(tipx - arrowCurrent * Math.cos(ang - 0.44)).toFixed(2)},${(tipy - arrowCurrent * Math.sin(ang - 0.44)).toFixed(2)} ${(tipx - arrowCurrent * Math.cos(ang + 0.44)).toFixed(2)},${(tipy - arrowCurrent * Math.sin(ang + 0.44)).toFixed(2)}" fill="#ef4444"/>`);
             }
           }
         }

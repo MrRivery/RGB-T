@@ -602,8 +602,8 @@
     const ang = Math.atan2(y2 - y1, x2 - x1);
     ctx.beginPath();
     ctx.moveTo(x2, y2);
-    ctx.lineTo(x2 - size * Math.cos(ang - 0.5), y2 - size * Math.sin(ang - 0.5));
-    ctx.lineTo(x2 - size * Math.cos(ang + 0.5), y2 - size * Math.sin(ang + 0.5));
+    ctx.lineTo(x2 - size * Math.cos(ang - 0.44), y2 - size * Math.sin(ang - 0.44));
+    ctx.lineTo(x2 - size * Math.cos(ang + 0.44), y2 - size * Math.sin(ang + 0.44));
     ctx.closePath();
     ctx.fillStyle = color;
     ctx.fill();
@@ -648,7 +648,7 @@
         const ay = oy + p1.cy * dh;
         const bx = ox + p2.cx * dw;
         const by = oy + p2.cy * dh;
-        drawTrackArrow(ctx, ax, ay, ax + (bx - ax) * 0.86, ay + (by - ay) * 0.86, seg.color, compact ? 3.2 : 5);
+        drawTrackArrow(ctx, ax, ay, ax + (bx - ax) * 0.86, ay + (by - ay) * 0.86, seg.color, compact ? 2.4 : 3.5);
       }
 
       const last = pts[pts.length - 1];
