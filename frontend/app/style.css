@@ -410,12 +410,13 @@ table.grid td.mono { font-family: ui-monospace, Consolas, monospace; color: #495
   border-radius: 6px;
   background: rgba(15, 23, 42, .045);
 }
-.thumb-card .thumb-track canvas.track-map {
+.thumb-card .thumb-track .track-map {
   display: block;
   width: 100%;
   height: auto;
   border-radius: 6px;
   background: rgba(15, 23, 42, .045);
+  overflow: hidden;
 }
 #btnPrevFrame, #btnNextFrame {
   touch-action: none;

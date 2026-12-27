@@ -549,11 +549,6 @@ function initAlerts() {
             el.innerHTML = '<span class="ph">截图加载失败</span>';
           }
         });
-        $$('.track-map', box).forEach((cv) => {
-          const card = cv.closest('.thumb-card');
-          const alert = alertById.get(Number(card && card.dataset.alert));
-          drawAlertTrack(cv, alert);
-        });
       } catch (err) {
         box.innerHTML = `<div class="card"><div class="empty">加载失败：${esc(err.message)}</div></div>`;
       }
@@ -597,9 +592,7 @@ function initAlerts() {
               <span class="track-label"><span class="track-dot"></span>轨迹分布</span>
               <span>全部 ${(a._tracks && a._tracks.length) || 1} 条 · 当前轨迹 ${a.track_id}</span>
             </div>
-            <canvas class="track-map" width="220"
-              height="${Math.max(90, Math.round(220 * (Number(a.media_height) || 512) / (Number(a.media_width) || 640)))}"
-              aria-label="全部轨迹分布，当前轨迹 ${a.track_id}"></canvas>
+            ${buildTrackMapSvg(a)}
           </div>` : ''}
           <div class="info">
             <div class="t1">
@@ -780,26 +773,41 @@ function initAlerts() {
      * - 红色框 + 白圈红点标出当前报警位置；
      * - 画布宽高比 = 原视频宽高比，坐标按完整画面归一化映射，不做路径包围盒拉伸。
      */
-    function drawArrowHead(ctx, x1, y1, x2, y2, color, size) {
-      if (Math.hypot(x2 - x1, y2 - y1) < 0.5) return;
-      const ang = Math.atan2(y2 - y1, x2 - x1);
-      ctx.beginPath();
-      ctx.moveTo(x2, y2);
-      ctx.lineTo(x2 - size * Math.cos(ang - 0.5), y2 - size * Math.sin(ang - 0.5));
-      ctx.lineTo(x2 - size * Math.cos(ang + 0.5), y2 - size * Math.sin(ang + 0.5));
-      ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.fill();
-    }
-
     // 非当前轨迹的高饱和配色（避开红色，让当前报警轨迹的红色更突出）
     const TRACK_PALETTE = [
       '#0891b2', '#7c3aed', '#ca8a04', '#059669', '#db2777', '#2563eb',
       '#65a30d', '#c2410c', '#0d9488', '#9333ea', '#0369a1', '#a21caf',
     ];
 
-    function drawAlertTrack(cv, a) {
-      if (!cv || !a) return;
+    /** 在归一化中心点序列的 index 处生成一个方向箭头（SVG polygon）。 */
+    function svgArrowAt(pts, index, W, H, color, size) {
+      if (!pts || index < 1 || index >= pts.length) return '';
+      const a1 = pts[index - 1];
+      const a2 = pts[index];
+      const x1 = Number(a1[0]) * W, y1 = Number(a1[1]) * H;
+      const x2 = Number(a2[0]) * W, y2 = Number(a2[1]) * H;
+      if (Math.hypot(x2 - x1, y2 - y1) < 0.5) return '';
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const lx = x2 - size * Math.cos(ang - 0.5);
+      const ly = y2 - size * Math.sin(ang - 0.5);
+      const rx = x2 - size * Math.cos(ang + 0.5);
+      const ry = y2 - size * Math.sin(ang + 0.5);
+      return `<polygon points="${x2.toFixed(2)},${y2.toFixed(2)} ${lx.toFixed(2)},${ly.toFixed(2)} ${rx.toFixed(2)},${ry.toFixed(2)}" fill="${color}"/>`;
+    }
+
+    function svgPathD(pts, W, H) {
+      return pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${(Number(p[0]) * W).toFixed(2)},${(Number(p[1]) * H).toFixed(2)}`).join(' ');
+    }
+
+    /**
+     * 矢量 SVG 轨迹地图（替代低分辨率 canvas）：
+     * - viewBox 直接使用原视频宽高，完整画面归一化映射，几何方位不拉伸；
+     * - 所有轨迹高饱和彩色，当前报警轨迹红色加粗 + 柔光底；
+     * - 方向箭头、报警点均为矢量，浏览器任意缩放/高分屏下都清晰；
+     * - 不画红色报警框。
+     */
+    function buildTrackMapSvg(a) {
+      if (!a) return '';
       const all = Array.isArray(a._tracks) ? a._tracks.map((s) => ({
         track_id: s.track_id,
         points: s.points,
@@ -813,76 +821,36 @@ function initAlerts() {
           break;
         }
       }
-      // 如果任务轨迹拉取失败，退回到后端单条 track_points，至少保留当前轨迹。
+      // 任务轨迹拉取失败时，退回到后端单条 track_points，至少保留当前轨迹。
       if (!cur && Array.isArray(a.track_points) && a.track_points.length >= 2) {
         cur = { track_id: a.track_id, points: a.track_points, frames: [] };
         all.push(cur);
       }
-      if (!cur && !all.length) return;
+      if (!cur && !all.length) return '';
 
-      const W = cv.width;
-      const H = cv.height;
-      const ctx = cv.getContext('2d');
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = '#eef3f8';
-      ctx.fillRect(0, 0, W, H);
-      // 整幅视频画面边框：帮助理解轨迹在原始画面中的绝对位置
-      ctx.strokeStyle = 'rgba(100, 116, 139, .45)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
-      ctx.save();
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
+      const W = Number(a.media_width) || 640;
+      const H = Number(a.media_height) || 512;
+      const arrowSize = Math.max(12, W * 0.027);
+      const arrowCurrent = Math.max(16, W * 0.038);
+      const parts = [];
+      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#eef3f8"/>`);
+      parts.push(`<rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" fill="none" stroke="rgba(100,116,139,.45)" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
 
-      // 1) 其他轨迹：全部彩色高饱和显示（每条轨迹按 track_id 固定配色）
+      // 1) 其他轨迹：高饱和分轨迹配色 + 箭头
       for (const s of all) {
         if (s === cur || !s.points || s.points.length < 2) continue;
         const color = TRACK_PALETTE[(Number(s.track_id) - 1 + TRACK_PALETTE.length) % TRACK_PALETTE.length];
-        ctx.globalAlpha = 0.9;
-        ctx.beginPath();
-        s.points.forEach((p, i) => {
-          const x = Number(p[0]) * W;
-          const y = Number(p[1]) * H;
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        });
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2.1;
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-        // 每条历史轨迹末端加方向箭头
-        const lp = s.points[s.points.length - 1];
-        const pp = s.points[s.points.length - 2];
-        drawArrowHead(ctx, Number(pp[0]) * W, Number(pp[1]) * H, Number(lp[0]) * W, Number(lp[1]) * H, color, 5.5);
-        // 较长的轨迹在中段再补一个箭头，方向更清楚
-        if (s.points.length >= 8) {
-          const mi = Math.floor(s.points.length / 2);
-          const m1 = s.points[mi - 1];
-          const m2 = s.points[mi];
-          drawArrowHead(ctx, Number(m1[0]) * W, Number(m1[1]) * H, Number(m2[0]) * W, Number(m2[1]) * H, color, 4.6);
-        }
+        parts.push(`<path d="${svgPathD(s.points, W, H)}" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.95" vector-effect="non-scaling-stroke"/>`);
+        parts.push(svgArrowAt(s.points, s.points.length - 1, W, H, color, arrowSize));
+        if (s.points.length >= 8) parts.push(svgArrowAt(s.points, Math.floor(s.points.length / 2), W, H, color, arrowSize * 0.86));
       }
 
-      // 2) 当前报警轨迹：整条轨迹淡红，告警帧之前的部分实红
+      // 2) 当前报警轨迹：整条淡红 + 告警帧之前实红；红色柔光只做低透明度宽描边，不模糊
       if (cur) {
         const pts = cur.points || [];
         const frames = cur.frames || [];
         if (pts.length >= 2) {
-          ctx.beginPath();
-          pts.forEach((p, i) => {
-            const x = Number(p[0]) * W;
-            const y = Number(p[1]) * H;
-            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-          });
-          // 当前轨迹外圈红色柔光 + 亮红主体
-          ctx.strokeStyle = 'rgba(239, 68, 68, .18)';
-          ctx.lineWidth = 8;
-          ctx.stroke();
-          ctx.strokeStyle = 'rgba(239, 68, 68, .72)';
-          ctx.lineWidth = 2.5;
-          ctx.stroke();
-          const lp = pts[pts.length - 1];
-          const pp = pts[pts.length - 2];
-
+          parts.push(`<path d="${svgPathD(pts, W, H)}" fill="none" stroke="rgba(239,68,68,.45)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
           let upto = pts.length - 1;
           if (frames.length) {
             upto = frames.findIndex((f) => f >= a.frame_index);
@@ -890,46 +858,29 @@ function initAlerts() {
           }
           const pre = pts.slice(0, upto + 1);
           if (pre.length >= 2) {
-            ctx.beginPath();
-            pre.forEach((p, i) => {
-              const x = Number(p[0]) * W;
-              const y = Number(p[1]) * H;
-              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            });
-            ctx.strokeStyle = 'rgba(239, 68, 68, .2)';
-            ctx.lineWidth = 10;
-            ctx.stroke();
-            ctx.strokeStyle = '#ef4444';
-            ctx.lineWidth = 4;
-            ctx.stroke();
-            // 当前报警帧方向的箭头（画在终点前的最后一小段上）
-            if (pre.length >= 2) {
-              const a1 = pre[pre.length - 2];
-              const a2 = pre[pre.length - 1];
-              const ax1 = Number(a1[0]) * W;
-              const ay1 = Number(a1[1]) * H;
-              const ax2 = Number(a2[0]) * W;
-              const ay2 = Number(a2[1]) * H;
-              drawArrowHead(ctx, ax1, ay1, ax1 + (ax2 - ax1) * 0.86, ay1 + (ay2 - ay1) * 0.86, '#ef4444', 9);
+            parts.push(`<path d="${svgPathD(pre, W, H)}" fill="none" stroke="rgba(239,68,68,.18)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
+            parts.push(`<path d="${svgPathD(pre, W, H)}" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
+            // 当前报警帧方向的箭头（画在最后一小段上，避免被报警点盖住）
+            const a1 = pre[pre.length - 2];
+            const a2 = pre[pre.length - 1];
+            const ax1 = Number(a1[0]) * W, ay1 = Number(a1[1]) * H;
+            const ax2 = Number(a2[0]) * W, ay2 = Number(a2[1]) * H;
+            const tipx = ax1 + (ax2 - ax1) * 0.86;
+            const tipy = ay1 + (ay2 - ay1) * 0.86;
+            const ang = Math.atan2(ay2 - ay1, ax2 - ax1);
+            if (Math.hypot(ax2 - ax1, ay2 - ay1) > 0.5) {
+              parts.push(`<polygon points="${tipx.toFixed(2)},${tipy.toFixed(2)} ${(tipx - arrowCurrent * Math.cos(ang - 0.5)).toFixed(2)},${(tipy - arrowCurrent * Math.sin(ang - 0.5)).toFixed(2)} ${(tipx - arrowCurrent * Math.cos(ang + 0.5)).toFixed(2)},${(tipy - arrowCurrent * Math.sin(ang + 0.5)).toFixed(2)}" fill="#ef4444"/>`);
             }
-          } else if (pts.length >= 2) {
-            // 至少两点时，在终点箭头
-            drawArrowHead(ctx, Number(pp[0]) * W, Number(pp[1]) * H, Number(lp[0]) * W, Number(lp[1]) * H, '#ef4444', 6);
           }
-          // 告警帧之后的未来部分也用箭头标出方向
+          // 告警帧之后的未来部分：淡红箭头标方向
           if (pre.length < pts.length) {
-            drawArrowHead(ctx, Number(pp[0]) * W, Number(pp[1]) * H, Number(lp[0]) * W, Number(lp[1]) * H, '#ef4444', 6.5);
-            if (pts.length >= 8) {
-              const mi = Math.floor(pts.length / 2);
-              const m1 = pts[mi - 1];
-              const m2 = pts[mi];
-              drawArrowHead(ctx, Number(m1[0]) * W, Number(m1[1]) * H, Number(m2[0]) * W, Number(m2[1]) * H, '#ef4444', 5.5);
-            }
+            parts.push(svgArrowAt(pts, pts.length - 1, W, H, '#ef4444', arrowCurrent * 0.8));
+            if (pts.length >= 8) parts.push(svgArrowAt(pts, Math.floor(pts.length / 2), W, H, '#ef4444', arrowCurrent * 0.7));
           }
         }
       }
 
-      // 3) 报警点标记（不再画难看的红框）
+      // 3) 报警点标记（白圈 + 红点）；不画红色报警框
       let pi = (cur && cur.points) ? cur.points.length - 1 : -1;
       if (cur && cur.frames && cur.frames.length) {
         const k = cur.frames.findIndex((f) => f >= a.frame_index);
@@ -939,19 +890,13 @@ function initAlerts() {
       const mx = pt ? Number(pt[0]) * W : (Array.isArray(a.bbox) ? ((Number(a.bbox[0]) + Number(a.bbox[2])) / 2) * W : null);
       const my = pt ? Number(pt[1]) * H : (Array.isArray(a.bbox) ? ((Number(a.bbox[1]) + Number(a.bbox[3])) / 2) * H : null);
       if (mx != null && my != null) {
-        ctx.beginPath();
-        ctx.arc(mx, my, 6, 0, Math.PI * 2);
-        ctx.fillStyle = '#fff';
-        ctx.fill();
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 2.2;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(mx, my, 3.2, 0, Math.PI * 2);
-        ctx.fillStyle = '#ef4444';
-        ctx.fill();
+        const ring = Math.max(7, W * 0.027);
+        const dot = Math.max(3.5, W * 0.013);
+        parts.push(`<circle cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="${ring.toFixed(2)}" fill="#fff" stroke="#ef4444" stroke-width="2.2" vector-effect="non-scaling-stroke"/>`);
+        parts.push(`<circle cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="${dot.toFixed(2)}" fill="#ef4444"/>`);
       }
-      ctx.restore();
+
+      return `<svg class="track-map" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="全部轨迹分布，当前轨迹 ${a.track_id}" style="aspect-ratio:${W} / ${H}" xmlns="http://www.w3.org/2000/svg">${parts.join('')}</svg>`;
     }
 
     $('#refreshAlerts').onclick = load;
