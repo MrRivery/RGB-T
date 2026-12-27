@@ -450,9 +450,7 @@
       <div class="basic-meta">
         <span class="bmeta"><span class="bmeta-k">分辨率</span><span class="bmeta-v">${media.width && media.height ? `${media.width}×${media.height}` : '—'}</span></span>
         <span class="bmeta"><span class="bmeta-k">帧率</span><span class="bmeta-v">${media.fps != null ? Number(media.fps).toFixed(2) + ' fps' : '—'}</span></span>
-        <span class="bmeta"><span class="bmeta-k">总帧数</span><span class="bmeta-v">${media.total_frames ?? '—'}</span></span>
         <span class="bmeta"><span class="bmeta-k">总时长</span><span class="bmeta-v">${media.duration_ms != null ? fmtDuration(media.duration_ms) : '—'}</span></span>
-        <span class="bmeta"><span class="bmeta-k">抽帧步长</span><span class="bmeta-v">每 ${stride} 帧</span></span>
       </div>
 
       <div class="decision-box">
