@@ -405,6 +405,14 @@
   const basicPct = basicTotal > 0
     ? Math.min(100, (basicProcessed / basicTotal) * 100)
     : (task.status === 'succeeded' ? 100 : 0);
+  const basicElapsedMs = task.elapsed_ms != null ? Number(task.elapsed_ms) : null;
+  const basicInferMs = task.inference_ms_total != null ? Number(task.inference_ms_total) : null;
+  const basicInferPct = (basicElapsedMs != null && basicElapsedMs > 0 && basicInferMs != null && Number.isFinite(basicInferMs))
+    ? Math.max(0, Math.min(100, (basicInferMs / basicElapsedMs) * 100))
+    : null;
+  const basicTimeTitle = basicInferPct != null
+    ? `时间占比：推理 ${basicInferPct.toFixed(1)}% · 其他 ${(100 - basicInferPct).toFixed(1)}%`
+    : '时间占比：—';
 
   detailBox.innerHTML = `
     <div class="detail-head">
@@ -431,14 +439,25 @@
           <div class="progress-track"><div class="progress-fill" id="kvProgressFill" style="width:${basicPct.toFixed(1)}%"></div></div>
         </div>
         <div class="bstat bstat-time">
-          <div class="btime-row">
-            <span class="btime-k">端到端</span>
-            <span class="btime-v"><b id="kvElapsed">${fmtMetricTime(task.elapsed_ms)}</b><span id="kvElapsedRaw">${task.elapsed_ms != null ? Math.round(Number(task.elapsed_ms)) + ' ms' : '—'}</span></span>
+          <div class="btime-main">
+            <div class="btime-row">
+              <span class="btime-k">端到端</span>
+              <span class="btime-v"><b id="kvElapsed">${fmtMetricTime(task.elapsed_ms)}</b><span id="kvElapsedRaw">${task.elapsed_ms != null ? Math.round(Number(task.elapsed_ms)) + ' ms' : '—'}</span></span>
+            </div>
+            <div class="btime-sep"></div>
+            <div class="btime-row">
+              <span class="btime-k">推理累计</span>
+              <span class="btime-v"><b id="kvInfer">${fmtMetricTime(task.inference_ms_total)}</b><span id="kvInferRaw">${task.inference_ms_total != null ? Math.round(Number(task.inference_ms_total)) + ' ms' : '—'}</span></span>
+            </div>
           </div>
-          <div class="btime-sep"></div>
-          <div class="btime-row">
-            <span class="btime-k">推理累计</span>
-            <span class="btime-v"><b id="kvInfer">${fmtMetricTime(task.inference_ms_total)}</b><span id="kvInferRaw">${task.inference_ms_total != null ? Math.round(Number(task.inference_ms_total)) + ' ms' : '—'}</span></span>
+          <div class="btime-pie" id="kvTimePie" title="${basicTimeTitle}" aria-label="${basicTimeTitle}">
+            <div class="btime-donut-wrap">
+              <svg class="btime-donut" viewBox="0 0 42 42" aria-hidden="true">
+                <circle cx="21" cy="21" r="15.915" fill="none" stroke="#e2e8f0" stroke-width="5"/>
+                <circle id="kvTimePieArc" cx="21" cy="21" r="15.915" fill="none" stroke="#2563eb" stroke-width="5" stroke-dasharray="${basicInferPct != null ? `${basicInferPct.toFixed(1)} ${(100 - basicInferPct).toFixed(1)}` : '0 100'}" transform="rotate(-90 21 21)"/>
+              </svg>
+              <div class="btime-donut-center"><b id="kvTimePiePct">${basicInferPct != null ? basicInferPct.toFixed(1) + '%' : '—'}</b><span>推理占比</span></div>
+            </div>
           </div>
         </div>
         <div class="bstat">
@@ -1593,6 +1612,21 @@
     const kir = $('#kvInferRaw'); if (kir) kir.textContent = infer != null ? `${Math.round(Number(infer))} ms` : '—';
     const ka = $('#kvAvgInfer');
     if (ka) ka.textContent = (infer != null && processed > 0) ? `${(Number(infer) / processed).toFixed(2)} ms` : '—';
+    const inferPct = (elapsed != null && Number(elapsed) > 0 && infer != null && Number.isFinite(Number(infer)))
+      ? Math.max(0, Math.min(100, (Number(infer) / Number(elapsed)) * 100))
+      : null;
+    const pieArc = $('#kvTimePieArc');
+    if (pieArc) pieArc.setAttribute('stroke-dasharray', inferPct != null ? `${inferPct.toFixed(1)} ${(100 - inferPct).toFixed(1)}` : '0 100');
+    const piePct = $('#kvTimePiePct');
+    if (piePct) piePct.textContent = inferPct != null ? `${inferPct.toFixed(1)}%` : '—';
+    const pie = $('#kvTimePie');
+    if (pie) {
+      const label = inferPct != null
+        ? `时间占比：推理 ${inferPct.toFixed(1)}% · 其他 ${(100 - inferPct).toFixed(1)}%`
+        : '时间占比：—';
+      pie.title = label;
+      pie.setAttribute('aria-label', label);
+    }
   }
 
   /** 收到一帧检测结果：并入本地数据 → 刷新区间 → 跟随播放头 */

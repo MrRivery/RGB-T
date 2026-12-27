@@ -308,33 +308,42 @@ table.grid td.mono { font-family: ui-monospace, Consolas, monospace; color: #495
 }
 .bstat-time {
   display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 11px;
+}
+.btime-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 1px;
-  padding: 7px 11px;
 }
 .btime-row {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 30px;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 24px;
+  white-space: nowrap;
 }
 .btime-k {
+  flex: 0 0 42px;
   color: #64748b;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
 }
 .btime-v {
   display: flex;
   align-items: baseline;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
 }
 .btime-v b {
   color: #0f172a;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: -.01em;
   font-variant-numeric: tabular-nums;
@@ -342,11 +351,50 @@ table.grid td.mono { font-family: ui-monospace, Consolas, monospace; color: #495
 }
 .btime-v span {
   color: #94a3b8;
-  font-size: 10px;
+  font-size: 9.5px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.btime-sep { height: 1px; background: #e8eef5; margin: 2px 0; }
+.btime-sep { height: 1px; background: #e8eef5; margin: 1px 0; }
+.btime-pie {
+  flex: 0 0 62px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: help;
+}
+.btime-donut-wrap {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.btime-donut { display: block; width: 58px; height: 58px; }
+.btime-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  pointer-events: none;
+}
+.btime-donut-center b {
+  color: #0f172a;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.btime-donut-center span {
+  color: #64748b;
+  font-size: 8.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
 .progress-track {
   height: 4px;
   border-radius: 99px;
