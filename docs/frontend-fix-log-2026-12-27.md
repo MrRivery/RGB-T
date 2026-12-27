@@ -1,7 +1,7 @@
 ﻿# 前端问题修复记录（2026-12-27 · 最终归并版）
 
 - 分支：`feature/predictive-roi-tracking`
-- 前端缓存版本：`v=20261227s`（修改静态资源后需 `Ctrl+F5`）
+- 前端缓存版本：`v=20261227t`（修改静态资源后需 `Ctrl+F5`）
 - 本地服务：Web `http://127.0.0.1:17880`，API `http://127.0.0.1:17800`
 - 环境：本机 RTX 4050 + Docker
 
@@ -427,7 +427,11 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
   - 时间卡右侧利用空余位置放**环形饼图**：
     - 蓝色扇区 = 推理累计占端到端的比例（`83.4%`）；
     - 灰色扇区 = 其余耗时（`16.6%`）；
-    - 圆心显示 `83.4%` + `推理占比`；hover/aria-label 提示 `时间占比：推理 83.4% · 其他 16.6%`；
+    - 圆心只保留数字 `83.4%`（去掉“推理占比”文字，字号 12.5px，不再拥挤）；
+    - 原生 `title` 提示改为**自定义悬浮 tooltip**：
+      - hover / 键盘 focus 都会显示；
+      - 内容：`时间占比` + `推理 83.4%` + `其他 16.6%`（带蓝/灰圆点）；
+      - tooltip `pointer-events:none`，不挡鼠标；圆心可 `tabindex=0` 聚焦；
     - 时间行不再撑满整张卡，整体更紧凑；
   - 平均推理：`27.48 ms`（派生：推理累计 ÷ 处理帧数）。
 - **媒体参数**：只保留分辨率、帧率、总时长一行；按用户后续要求删去“总帧数”和“抽帧步长”（处理帧数卡仍以 `/ 总帧数 帧` 表示进度分母）；
@@ -441,7 +445,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 涉及文件：
   - `frontend/app/pages/task.js`
   - `frontend/app/style.css`
-  - HTML 统一 `v=20261227s`
+  - HTML 统一 `v=20261227t`
 
 **验证**
 任务 205 详情页：
@@ -449,7 +453,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 ```text
 处理帧数 273 / 273 帧，100%，蓝色进度条满
 端到端 8.995 s（8995 ms）↕ 推理累计 7.502 s（7502 ms）上下堆叠
-右侧饼图：推理占比 83.4%，其余 16.6%
+右侧饼图：圆心只显示 83.4%；悬停/聚焦显示“时间占比：推理 83.4% / 其他 16.6%”
 平均推理 27.48 ms
 媒体参数一行：640×512 · 25.00 fps · 11 秒（已删去总帧数 / 抽帧步长）
 判定区：auto → fusion + 选择原因
@@ -477,7 +481,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 | `frontend/app/assets/round-pushpin.LICENSE.txt` | Twemoji 素材 CC-BY 4.0 许可说明 |
 | `frontend/app/assets/back-arrow-bold.svg` | Phosphor ArrowLeft Bold 返回按钮图标（MIT） |
 | `frontend/app/assets/back-arrow-bold.LICENSE.txt` | Phosphor 素材 MIT 许可说明 |
-| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227s` |
+| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227t` |
 
 ### 10.2 后端接口最终增量
 
