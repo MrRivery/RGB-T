@@ -119,6 +119,8 @@ TRACK_MOTION_RECENT_K=5
 TRACK_DEDUP_GHOSTS=true       # tracker 前合并近邻重影框
 ```
 
+管理员还可以在 `settings.html`（高级设置页）里调整以上 tracker 参数、结果级融合参数、自适应模态阈值、告警归并参数和检测基础参数；保存后写入 `/data/uploads/settings/advanced.json`，API 重启后自动恢复。当前仅结果级融合已接入；特征级 OAFA-lite 仍未接入，不提供切换。详见 `docs/advanced-settings.md`。
+
 开启：
 
 ```bash
@@ -197,6 +199,10 @@ docker compose exec -T api python -m app.scripts.stride_experiment
    - 组合已在任务 205 和两条连续视频上表现正向，且已启用；
    - 但缺少负样本 FPR 与更多 fusion 任务验证，后续需要带 bird/背景的独立测试；
    - 回退方法：`TRACK_MOTION_MODE=net`、`TRACK_MIN_MOTION=0.08`、`TRACK_DEDUP_GHOSTS=false`。
+5. **特征级 OAFA-lite 接入**
+   - 目前只有离线实验结果，本地无 OAFA-lite 权重和双流特征级推理适配器，尚未进入 pipeline；
+   - 高级设置页已预留特征级引擎位并显示“未接入”，当前不可切换、无假开关；
+   - 接入要求与后续步骤见 `docs/advanced-settings.md`。
 
 ## 下一步
 
@@ -205,3 +211,4 @@ docker compose exec -T api python -m app.scripts.stride_experiment
 - 继续用 stride 3 做长视频/多任务压测，再决定是否默认改 `frame_stride`；
 - 视需要再调轨迹颜色/断段/跨段重关联，或增加轨迹详情大图。
 - 用带逐帧 GT 的 AVID val 13 视频 + bird/背景负样本复核 `max@0.06 + dedup`，再决定是否切换默认配置。
+- 如要启用特征级 OAFA-lite：先提供 checkpoint 与推理适配器，再把高级设置页的 feature 引擎从 disabled 改为可选。

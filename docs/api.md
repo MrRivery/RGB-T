@@ -635,7 +635,66 @@ const url = URL.createObjectURL(await res.blob());
 
 ---
 
-## 12. 变更记录
+## 13. 高级设置 `/api/settings`（仅 admin）
+
+管理员高级设置页使用；普通用户 403。参数注册表、默认值、校验与持久化见
+`docs/advanced-settings.md`。
+
+### 13.1 `GET /api/settings/advanced`
+
+返回：
+
+```json
+{
+  "engine": {
+    "current": "result",
+    "options": [
+      {"id": "result", "name": "结果级融合", "available": true, "badge": "当前启用"},
+      {"id": "feature", "name": "特征级融合 · OAFA-lite", "available": false, "badge": "未接入"}
+    ],
+    "feature_level": {
+      "status": "not_integrated",
+      "available": false,
+      "weights_present": false,
+      "reason": "……",
+      "requirements": ["……"]
+    }
+  },
+  "groups": [
+    {"id": "fusion", "title": "结果级融合", "fields": [
+      {"key": "fusion_candidate_confidence", "type": "float", "value": 0.01, "default": 0.01, "min": 0.001, "max": 0.5, "help": "……"}
+    ]}
+  ],
+  "meta": {
+    "running_tasks": 0,
+    "updated_at": "2026-12-27T17:05:01+08:00",
+    "readonly": [{"label": "检测后端", "value": "ultralytics"}],
+    "effect": "保存后对新任务/重跑任务生效；已完成任务不重算；有排队/运行中任务时不能保存。"
+  }
+}
+```
+
+当前 5 个分组 / 36 项：结果级融合 9、自适应模态选择 11、轨迹与运动门控 11、告警与区域 3、检测基础 2。
+
+### 13.2 `PUT /api/settings/advanced`
+
+```json
+{"values": {"track_min_motion": 0.06, "track_motion_mode": "max"}}
+```
+
+- `values` 可只传要修改的字段（页面提交全量）；
+- 成功返回与 GET 相同结构；保存到 `/data/uploads/settings/advanced.json`，API 重启后恢复；
+- **只修改已接入的结果级/模态/tracker/告警/检测基础参数**；特征级 OAFA-lite 未接入，不接受其参数；
+- `422 INVALID_SETTINGS`：未知字段、类型/范围错误、或
+  `selector_conf_threshold > selector_conf_high`、`fusion_candidate_confidence > default_confidence`；
+- `409 TASKS_RUNNING`：存在 pending/running 任务时拒绝保存；
+- `403 FORBIDDEN_NOT_OWNER`：非管理员；
+- 修改 `default_confidence` / `default_iou` / `fusion_candidate_confidence` 会清空检测器缓存，下一任务按新值重建；
+- 保存后对新任务 / 重跑任务生效；已完成任务不重算。
+
+---
+
+## 14. 变更记录
 
 | 版本 | 日期 | 变更 |
 |---|---|---|

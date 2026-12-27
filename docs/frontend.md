@@ -375,13 +375,19 @@ frontend/app/
 - **报警确认原地更新**：
   - `home.js` / `alerts.js` 点击“确认”后只更新当前卡片为“已确认”，不再重新拉取报警列表、detections、缩略图或轨迹；
   - 不再表现为整页刷新/列表闪动；未确认筛选下仅移除该卡片。
+- **高级设置页（管理员）**：
+  - 入口 `settings.html`；首页/顶栏对 admin 显示“高级设置”；
+  - 顶部引擎位：结果级融合“当前启用”；特征级 OAFA-lite “未接入”（disabled，无假开关）；
+  - 5 个分组 / 36 项参数：结果级融合、自适应模态选择、轨迹与运动门控、告警与区域、检测基础；
+  - 保存到 `/api/settings/advanced`，持久化 `/data/uploads/settings/advanced.json`；支持恢复默认值、字段修改标记、运行中任务拦截；
+  - 详细说明见 `docs/advanced-settings.md`。
 
 ### 8.2 最终缓存版本
 
 所有 HTML 静态资源统一：
 
 ```text
-v=20261227u
+v=20261227v
 ```
 
 ### 8.3 最终涉及的主要文件
@@ -391,6 +397,8 @@ v=20261227u
 | `frontend/app/pages/task.js` | 原地收尾、长按步进、seek preview、任务轨迹叠加 |
 | `frontend/app/pages/home.js` | 报警缩略图、轨迹 SVG 地图、Twemoji 图钉/虚化、确认原地更新 |
 | `frontend/app/pages/alerts.js` | 报警列表、确认原地更新 |
+| `frontend/app/pages/settings.js` + `settings.html` | 管理员高级设置页（参数分组、保存/默认值、引擎状态） |
+| `frontend/app/common.js` | 管理员“高级设置”导航入口 |
 | `frontend/app/style.css` | seek preview、轨迹图/图例、长按态 |
 | `frontend/app/assets/round-pushpin.svg` + LICENSE | Twemoji 细脚针头素材（CC-BY 4.0） |
 | `backend/app/schemas/alert.py` / `api/alerts.py` | 报警展示附加字段（只读、无迁移） |
