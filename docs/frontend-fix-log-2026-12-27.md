@@ -410,7 +410,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 **关键提交**
 
 ```text
-`b27fbae style(task): switch return-list button to option 02 blue Phosphor arrow`
+`96441f7 style(task): switch return-list button to option 02 blue Phosphor arrow`
 ```
 
 ---
