@@ -1,7 +1,7 @@
 # 前端问题修复记录（2026-12-27 · 最终归并版）
 
 - 分支：`feature/predictive-roi-tracking`
-- 前端缓存版本：`v=20261227x`（修改静态资源后需 `Ctrl+F5`）
+- 前端缓存版本：`v=20261227y`（修改静态资源后需 `Ctrl+F5`）
 - 本地服务：Web `http://127.0.0.1:17880`，API `http://127.0.0.1:17800`
 - 环境：本机 RTX 4050 + Docker
 
@@ -490,12 +490,12 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 涉及文件：
   - `frontend/app/pages/home.js`
   - `frontend/app/pages/alerts.js`
-  - HTML 静态资源统一 `v=20261227x`
+  - HTML 静态资源统一 `v=20261227y`
 
 **验证**
-- 临时将报警 238 置为未确认，打开 `home.html?v=20261227x#secAlerts`，卡片显示“未确认 + 确认”按钮；
+- 临时将报警 238 置为未确认，打开 `home.html?v=20261227y#secAlerts`，卡片显示“未确认 + 确认”按钮；
 - 点击确认后约 180ms：出现 toast“已确认”，卡片原地显示“已确认”，无“加载中…”，没有整块列表重绘；
-- 页面地址保持 `home.html?v=20261227x#secAlerts`；测试后报警 238 恢复为已确认（与测试前一致）；
+- 页面地址保持 `home.html?v=20261227y#secAlerts`；测试后报警 238 恢复为已确认（与测试前一致）；
 - `alerts.js` 使用同样的原地更新逻辑。
 
 **关键提交**
@@ -506,9 +506,38 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 
 ---
 
-## 11. 最终文件与接口状态
+## 11. 高级设置页去除描述性文案
 
-### 11.1 前端文件
+**原现象**
+高级设置页常驻大量说明：页顶副标题、引擎卡片长描述与底部说明、只读运行环境条、页脚两行提示、每个分组的描述、每个字段的帮助与默认值说明，页面信息密度低、显得冗长。
+
+**最终实现**
+- 删除页顶副标题和页脚说明；
+- 引擎卡片只保留名称 + 当前状态；特征级仅保留“仅 fusion 模式”这一项操作提示；
+- 删除只读运行环境条、引擎位数量/侧注、分组描述；
+- 字段只保留标签、输入控件和单位；参数说明 + 默认值收进 element 的 hover `title`，不占版面；
+- 校验错误仍会在字段下方标红显示；
+- 侧栏只保留“运行中任务 N”；有任务运行时附“暂不可保存”；
+- 修改后仍显示“已修改”和“未保存修改”数量；保存/恢复默认/引擎切换/错误校验行为不变；
+- 涉及：`frontend/app/settings.html`、`frontend/app/pages/settings.js`、`frontend/app/style.css`；
+- 缓存统一 `v=20261227y`。
+
+**验证**
+- 打开 `settings.html?v=20261227y`：页顶无副标题、无页脚说明、无只读运行环境条、无分组描述、无字段帮助/默认值常驻文字；
+- 字段 hover 可看到说明 + 默认值；
+- 引擎切换、保存、恢复默认、运行中任务提示仍正常。
+
+**关键提交**
+
+```text
+`b3d9a82 fix(ui): remove redundant descriptive copy from advanced settings`
+```
+
+---
+
+## 12. 最终文件与接口状态
+
+### 12.1 前端文件
 
 | 文件 | 最终职责 |
 |---|---|
@@ -522,9 +551,9 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 | `frontend/app/assets/round-pushpin.LICENSE.txt` | Twemoji 素材 CC-BY 4.0 许可说明 |
 | `frontend/app/assets/back-arrow-bold.svg` | Phosphor ArrowLeft Bold 返回按钮图标（MIT） |
 | `frontend/app/assets/back-arrow-bold.LICENSE.txt` | Phosphor 素材 MIT 许可说明 |
-| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227x` |
+| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227y` |
 
-### 11.2 后端接口最终增量
+### 12.2 后端接口最终增量
 
 | 接口 | 字段 | 用途 |
 |---|---|---|
@@ -538,7 +567,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 本次前端增强**没有改模型、没有加迁移、没有改已部署模型权重**；
 - 报警卡片全轨迹使用现有 detections 接口在前端重建，没有新增轨迹接口。
 
-### 11.3 最终验证用例
+### 12.3 最终验证用例
 
 | 用例 | 结果 |
 |---|---|

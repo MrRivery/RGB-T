@@ -379,6 +379,7 @@ frontend/app/
   - 入口 `settings.html`；首页/顶栏对 admin 显示“高级设置”；
   - 顶部引擎位：结果级融合（默认）与特征级 OAFA-lite 均已接入，可在卡片间切换；保存后对 fusion 模式的新任务生效；
   - 5 个分组 / 36 项参数：结果级融合、自适应模态选择、轨迹与运动门控、告警与区域、检测基础；
+  - 文案精简：无页顶副标题/页脚说明/引擎长描述/只读运行环境条/分组说明；字段说明与默认值收进 hover title；
   - 保存到 `/api/settings/advanced`，持久化 `/data/uploads/settings/advanced.json`；支持恢复默认值、字段修改标记、运行中任务拦截；
   - 详细说明见 `docs/advanced-settings.md`。
 
@@ -387,7 +388,7 @@ frontend/app/
 所有 HTML 静态资源统一：
 
 ```text
-v=20261227x
+v=20261227y
 ```
 
 ### 8.3 最终涉及的主要文件
