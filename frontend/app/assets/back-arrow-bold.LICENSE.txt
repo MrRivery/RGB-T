@@ -1,0 +1,14 @@
+Phosphor Icons — Arrow Left (Bold)
+File: back-arrow-bold.svg
+
+Source:
+https://icon-sets.iconify.design/ph/arrow-left-bold/
+https://github.com/phosphor-icons/core
+
+License: MIT
+https://github.com/phosphor-icons/core/blob/main/LICENSE
+
+Copyright (c) 2020 Phosphor Icons
+
+The SVG is used unmodified (delivered as the Iconify export with white fill
+#ffffff) as the "返回列表" primary button icon.

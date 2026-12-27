@@ -193,6 +193,33 @@ table.grid td.mono { font-family: ui-monospace, Consolas, monospace; color: #495
 .detail-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .detail-head h1 { font-size: 17px; margin: 0; }
 .back { font-size: 13px; }
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, .26);
+  transition: background .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.back-btn img { width: 19px; height: 19px; display: block; flex: 0 0 auto; }
+.back-btn:hover {
+  background: linear-gradient(135deg, #0284c7, #1d4ed8);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, .34);
+  transform: translateY(-1px);
+}
+.back-btn:active { background: #1d4ed8; transform: translateY(0); }
+.back-btn:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
 
 .kv {
   display: grid;
@@ -1227,6 +1254,8 @@ body.home-page .upload-grid .card > h2 { font-size: 16px; }
 #topbar + .view { padding-top: 82px; }
 #detailBox .detail-head h1 { color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55); }
 #detailBox .detail-head .back { color: #cfe0ff; }
+#detailBox .detail-head .back.back-btn { color: #fff; }
+#detailBox .detail-head .back.back-btn:hover { color: #fff; }
 
 /* ================================================================
    详情页：画面区左侧 + 帧区/进度条面板放在右侧

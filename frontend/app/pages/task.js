@@ -393,7 +393,10 @@
 
   detailBox.innerHTML = `
     <div class="detail-head">
-      <a class="back" href="home.html#secTasks">← 返回列表</a>
+      <a class="back back-btn" href="home.html#secTasks" aria-label="返回检测任务列表">
+        <img src="assets/back-arrow-bold.svg?v=1" alt="" width="19" height="19" />
+        <span>返回列表</span>
+      </a>
       <h1>${esc(media.original_name || '检测任务 ' + task.id)}</h1>
       <span id="taskStatus">${statusTag(task.status)}</span>
       <span class="tag mut">${task.requested_mode}${task.actual_mode ? ' → ' + task.actual_mode : ''}</span>
