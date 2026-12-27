@@ -929,18 +929,18 @@ function initAlerts() {
       const mx = pt ? Number(pt[0]) * W : (Array.isArray(a.bbox) ? ((Number(a.bbox[0]) + Number(a.bbox[2])) / 2) * W : null);
       const my = pt ? Number(pt[1]) * H : (Array.isArray(a.bbox) ? ((Number(a.bbox[1]) + Number(a.bbox[3])) / 2) * H : null);
       if (mx != null && my != null) {
-        // 小号“棒棒糖”位置标记：半透明圆头 + 细杆 + 精确落点；不再用图钉。
-        // 头部略向右上方偏移，避免和起点/时间珠挤在一起；半透明让下面轨迹可见。
-        const headR = Math.max(6, W * 0.015);
-        const stem = Math.max(9, W * 0.026);
-        const hx = mx + Math.max(8, W * 0.022);
+        // 细脚针头位置标记：一根很细的针杆 + 小圆头，针尖精确落在报警点。
+        // 圆头半透明，下面被挡住的轨迹仍可见；头部略偏右上，避开起点/时间珠。
+        const headR = Math.max(5.5, W * 0.013);
+        const stem = Math.max(10, W * 0.03);
+        const hx = mx + Math.max(7, W * 0.02);
         const hy = my - stem - headR;
         const f = (v) => v.toFixed(2);
         parts.push(`<g><title>当前报警位置</title>` +
-          `<line x1="${f(mx)}" y1="${f(my)}" x2="${f(hx)}" y2="${f(hy + headR * 0.72)}" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round" opacity=".88" vector-effect="non-scaling-stroke"/>` +
-          `<circle cx="${f(hx)}" cy="${f(hy)}" r="${f(headR)}" fill="#ef4444" fill-opacity=".58" stroke="#fff" stroke-opacity=".86" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` +
-          `<circle cx="${f(hx)}" cy="${f(hy)}" r="${f(headR * 0.36)}" fill="#fff" fill-opacity=".9"/>` +
-          `<circle cx="${f(mx)}" cy="${f(my)}" r="${f(Math.max(1.8, W * 0.005))}" fill="#ef4444"/>` +
+          `<line x1="${f(mx)}" y1="${f(my)}" x2="${f(hx)}" y2="${f(hy + headR * 0.8)}" stroke="#ef4444" stroke-width="1" stroke-linecap="round" opacity=".92" vector-effect="non-scaling-stroke"/>` +
+          `<circle cx="${f(hx)}" cy="${f(hy)}" r="${f(headR)}" fill="#ef4444" fill-opacity=".56" stroke="#fff" stroke-opacity=".88" stroke-width="1.3" vector-effect="non-scaling-stroke"/>` +
+          `<circle cx="${f(hx)}" cy="${f(hy)}" r="${f(headR * 0.38)}" fill="#fff" fill-opacity=".92"/>` +
+          `<circle cx="${f(mx)}" cy="${f(my)}" r="${f(Math.max(1.5, W * 0.004))}" fill="#ef4444"/>` +
           `</g>`);
       }
 

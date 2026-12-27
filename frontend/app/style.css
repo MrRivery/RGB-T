@@ -457,11 +457,23 @@ table.grid td.mono { font-family: ui-monospace, Consolas, monospace; color: #495
   font-weight: 700;
 }
 .thumb-card .thumb-track-legend .leg-lolli {
-  width: 7px;
-  height: 7px;
+  position: relative;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: rgba(239, 68, 68, .64);
-  border: 1.5px solid #ef4444;
+  background: rgba(239, 68, 68, .58);
+  border: 1.3px solid #ef4444;
+  margin-bottom: 4px;
+}
+.thumb-card .thumb-track-legend .leg-lolli::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: 4px;
+  background: #ef4444;
+  transform: translateX(-50%);
 }
 #btnPrevFrame, #btnNextFrame {
   touch-action: none;
