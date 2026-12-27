@@ -339,6 +339,16 @@ table.grid td.mono { font-family: ui-monospace, Consolas, monospace; color: #495
   object-fit: contain;
 }
 .thumb-card .thumb .ph { color: #556; font-size: 12px; }
+#btnPrevFrame, #btnNextFrame {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#btnPrevFrame.is-holding, #btnNextFrame.is-holding {
+  background: var(--pri);
+  border-color: var(--pri);
+  color: #fff;
+}
 .thumb-card .info { padding: 9px 11px 11px; }
 .thumb-card .info .t1 {
   font-size: 12px;

@@ -721,16 +721,82 @@
     else vid.pause();
   };
 
-  const step = media.fps ? 1 / media.fps : 1 / 25;
-  $('#btnPrevFrame').onclick = () => {
+  const frameMs = 1000 / (Number(media.fps) || 25);
+  function stepFrame(direction, quiet = true) {
+    if (!vid) return false;
+    const curMs = vid.currentTime * 1000;
+    let target = curMs + direction * frameMs;
+    if (direction > 0) target = clampToFrontier(target, quiet);
+    target = Math.max(0, target);
+    const endMs = Number.isFinite(vid.duration) ? vid.duration * 1000 : durationMs;
+    if (endMs > 0) target = Math.min(endMs, target);
+    if (Math.abs(target - curMs) < 0.5) return false;
     vid.pause();
-    vid.currentTime = Math.max(0, vid.currentTime - step);
-  };
-  $('#btnNextFrame').onclick = () => {
-    vid.pause();
-    // 同样不能越过已处理边界，否则会停在一张"还没有框"的帧上
-    vid.currentTime = clampToFrontier(vid.currentTime * 1000 + step * 1000) / 1000;
-  };
+    vid.currentTime = target / 1000;
+    updateProgress();
+    updateOverlay(true);
+    return true;
+  }
+
+  /**
+   * 上一帧 / 下一帧：短按单步；长按先停 330ms，再连续步进，
+   * 步进间隔从 230ms 逐步缩短到 45ms（速度渐变加快），松开即停。
+   */
+  function bindStepButton(btn, direction) {
+    if (!btn) return;
+    let delayTimer = 0;
+    let repeatTimer = 0;
+    let holding = false;
+    let suppressClick = false;
+    let interval = 230;
+    const clear = () => {
+      clearTimeout(delayTimer);
+      clearTimeout(repeatTimer);
+      delayTimer = 0;
+      repeatTimer = 0;
+    };
+    const release = () => {
+      if (!holding) return;
+      holding = false;
+      clear();
+      btn.classList.remove('is-holding');
+      // pointerup 之后浏览器还会派发一次 click；等它过去再恢复键盘 click。
+      setTimeout(() => { suppressClick = false; }, 0);
+    };
+    const repeat = () => {
+      if (!holding) return;
+      stepFrame(direction);
+      interval = Math.max(45, interval * 0.82);
+      repeatTimer = setTimeout(repeat, interval);
+    };
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button != null && e.button !== 0) return;
+      if (holding) return;
+      e.preventDefault();
+      suppressClick = true;
+      holding = true;
+      interval = 230;
+      btn.classList.add('is-holding');
+      // 按下立即走一帧，短按体验和原来一致。
+      stepFrame(direction);
+      delayTimer = setTimeout(() => {
+        if (!holding) return;
+        delayTimer = 0;
+        repeat();
+      }, 330);
+      try { btn.setPointerCapture(e.pointerId); } catch { /* 忽略 */ }
+    });
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('lostpointercapture', release);
+    btn.addEventListener('click', (e) => {
+      if (suppressClick) { suppressClick = false; e.preventDefault(); return; }
+      stepFrame(direction);
+    });
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  bindStepButton($('#btnPrevFrame'), -1);
+  bindStepButton($('#btnNextFrame'), 1);
 
   // 进度条：点击/拖动跳看（手动跳转会停止"跟随处理进度"）
   let dragging = false;
@@ -806,10 +872,10 @@
   }
 
   /** 跳转钳制：处理中不允许跳到还没处理的位置 */
-  function clampToFrontier(ms) {
+  function clampToFrontier(ms, quiet = false) {
     if (!LIVE.running) return ms;
     if (ms > LIVE.frontierMs) {
-      toast('该位置还在处理，已跳到最新已处理处', true);
+      if (!quiet) toast('该位置还在处理，已跳到最新已处理处', true);
       return LIVE.frontierMs;
     }
     return ms;
