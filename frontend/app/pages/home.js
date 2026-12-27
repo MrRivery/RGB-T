@@ -880,10 +880,10 @@ function initAlerts() {
 
       const W = Number(a.media_width) || 640;
       const H = Number(a.media_height) || 512;
-      // 报警点图钉素材的几何参数（36×36，针尖在 18,35；顺时针倾斜 10°）
+      // 报警点图钉素材的几何参数（36×36，针尖在 18,35；保持竖直、不倾斜）
       const iconSize = Math.max(38, W * 0.068);
       const iconS = iconSize / 36;
-      const iconTilt = 10 * Math.PI / 180;
+      const iconTilt = 0;
       const iconHeadR = 8 * iconS;
       const iconHeadDist = 27 * iconS;
       const iconNeedleLen = 19 * iconS;
@@ -932,7 +932,14 @@ function initAlerts() {
             parts.push(`<defs><filter id="${beadBlurId}" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>`);
             // B+C：起点空心圆 + 沿当前轨迹最多 3~4 个时间珠；卡片内不再画箭头或虚线。
             const sp = pre[0];
-            parts.push(`<circle cx="${(Number(sp[0]) * W).toFixed(2)}" cy="${(Number(sp[1]) * H).toFixed(2)}" r="${Math.max(7, W * 0.012).toFixed(2)}" fill="#fff" stroke="#ef4444" stroke-width="1.8" vector-effect="non-scaling-stroke"/>`);
+            const sx = Number(sp[0]) * W, sy = Number(sp[1]) * H;
+            const sr = Math.max(7, W * 0.012);
+            if (beadOverlapsIcon(sx, sy, sr)) {
+              // 起点空心圆被针头盖住时同样虚化，避免和针头叠成双层圆环。
+              parts.push(`<circle cx="${sx.toFixed(2)}" cy="${sy.toFixed(2)}" r="${sr.toFixed(2)}" fill="#ef4444" fill-opacity=".22" filter="url(#${beadBlurId})"/>`);
+            } else {
+              parts.push(`<circle cx="${sx.toFixed(2)}" cy="${sy.toFixed(2)}" r="${sr.toFixed(2)}" fill="#fff" stroke="#ef4444" stroke-width="1.8" vector-effect="non-scaling-stroke"/>`);
+            }
             const step = Math.max(1, Math.ceil((pts.length - 1) / 4));
             for (let bi = step; bi < pts.length - 1; bi += step) {
               const bp = pts[bi];
@@ -961,12 +968,12 @@ function initAlerts() {
       const my = pt ? Number(pt[1]) * H : (Array.isArray(a.bbox) ? ((Number(a.bbox[1]) + Number(a.bbox[3])) / 2) * H : null);
       if (mx != null && my != null) {
         // 报警点使用 Twemoji 圆头图钉素材（U+1F4CD，细脚针头），不再手绘。
-        // 素材 36×36，针尖在 (18,35)；把针尖精确对齐到报警点，略微顺时针倾斜，
-        // 让圆头避开起点/时间珠；整体 opacity 0.8，底下轨迹仍可见。
+        // 素材 36×36，针尖在 (18,35)；针尖精确对齐到报警点，保持竖直不歪。
+        // 整体 opacity 0.8，底下轨迹仍可见；与图钉相交的时间珠会虚化。
         const ix = mx - iconSize * 0.5;
         const iy = my - iconSize * (35 / 36);
         const f = (v) => v.toFixed(2);
-        parts.push(`<g transform="rotate(10 ${f(mx)} ${f(my)})"><title>当前报警位置</title>` +
+        parts.push(`<g><title>当前报警位置</title>` +
           `<image href="assets/round-pushpin.svg?v=1" x="${f(ix)}" y="${f(iy)}" width="${iconSize.toFixed(2)}" height="${iconSize.toFixed(2)}" opacity="0.8" preserveAspectRatio="xMidYMid meet"/></g>`);
       }
 
