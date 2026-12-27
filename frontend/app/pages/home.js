@@ -841,8 +841,6 @@ function initAlerts() {
         if (s === cur || !s.points || s.points.length < 2) continue;
         const color = TRACK_PALETTE[(Number(s.track_id) - 1 + TRACK_PALETTE.length) % TRACK_PALETTE.length];
         parts.push(`<path d="${svgPathD(s.points, W, H)}" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.95" vector-effect="non-scaling-stroke"/>`);
-        parts.push(svgArrowAt(s.points, s.points.length - 1, W, H, color, arrowSize));
-        if (s.points.length >= 8) parts.push(svgArrowAt(s.points, Math.floor(s.points.length / 2), W, H, color, arrowSize * 0.86));
       }
 
       // 2) 当前报警轨迹：整条淡红 + 告警帧之前实红；红色柔光只做低透明度宽描边，不模糊
@@ -860,22 +858,22 @@ function initAlerts() {
           if (pre.length >= 2) {
             parts.push(`<path d="${svgPathD(pre, W, H)}" fill="none" stroke="rgba(239,68,68,.18)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
             parts.push(`<path d="${svgPathD(pre, W, H)}" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
-            // 当前报警帧方向的箭头（画在最后一小段上，避免被报警点盖住）
+          }
+          // 每条轨迹最多一个箭头：只给当前报警轨迹；优先放在整条轨迹末端。
+          if (pts.length > pre.length) {
+            parts.push(svgArrowAt(pts, pts.length - 1, W, H, '#ef4444', arrowCurrent * 1.15));
+          } else if (pre.length >= 2) {
+            // 轨迹恰好结束在报警帧：箭头放在报警点前方，避免被圆点遮住
             const a1 = pre[pre.length - 2];
             const a2 = pre[pre.length - 1];
             const ax1 = Number(a1[0]) * W, ay1 = Number(a1[1]) * H;
             const ax2 = Number(a2[0]) * W, ay2 = Number(a2[1]) * H;
-            const tipx = ax1 + (ax2 - ax1) * 0.86;
-            const tipy = ay1 + (ay2 - ay1) * 0.86;
+            const tipx = ax1 + (ax2 - ax1) * 0.72;
+            const tipy = ay1 + (ay2 - ay1) * 0.72;
             const ang = Math.atan2(ay2 - ay1, ax2 - ax1);
             if (Math.hypot(ax2 - ax1, ay2 - ay1) > 0.5) {
               parts.push(`<polygon points="${tipx.toFixed(2)},${tipy.toFixed(2)} ${(tipx - arrowCurrent * Math.cos(ang - 0.5)).toFixed(2)},${(tipy - arrowCurrent * Math.sin(ang - 0.5)).toFixed(2)} ${(tipx - arrowCurrent * Math.cos(ang + 0.5)).toFixed(2)},${(tipy - arrowCurrent * Math.sin(ang + 0.5)).toFixed(2)}" fill="#ef4444"/>`);
             }
-          }
-          // 告警帧之后的未来部分：淡红箭头标方向
-          if (pre.length < pts.length) {
-            parts.push(svgArrowAt(pts, pts.length - 1, W, H, '#ef4444', arrowCurrent * 0.8));
-            if (pts.length >= 8) parts.push(svgArrowAt(pts, Math.floor(pts.length / 2), W, H, '#ef4444', arrowCurrent * 0.7));
           }
         }
       }

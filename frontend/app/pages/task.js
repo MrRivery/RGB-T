@@ -640,8 +640,8 @@
       ctx.stroke(path);
       ctx.globalAlpha = 1;
 
-      // 方向箭头（画在最后一段的 86% 位置，避免被终点圆点盖住）
-      if (pts.length >= 2) {
+      // 方向箭头：只在当前帧仍活动的轨迹上画，避免多条历史轨迹箭头堆在一起
+      if (!compact && pts.length >= 2 && pts[pts.length - 1].frame_index === frameIndex) {
         const p1 = pts[pts.length - 2];
         const p2 = pts[pts.length - 1];
         const ax = ox + p1.cx * dw;
