@@ -597,7 +597,7 @@ function initAlerts() {
               <span><i class="leg-hollow"></i>起点</span>
               <span><i class="leg-bead"></i>时间珠</span>
               <span class="leg-arrow">→</span>
-              <span><i class="leg-lolli"></i>报警点</span>
+              <span><img class="leg-pin" src="assets/round-pushpin.svg" alt="">报警点</span>
             </div>
           </div>` : ''}
           <div class="info">
@@ -929,19 +929,15 @@ function initAlerts() {
       const mx = pt ? Number(pt[0]) * W : (Array.isArray(a.bbox) ? ((Number(a.bbox[0]) + Number(a.bbox[2])) / 2) * W : null);
       const my = pt ? Number(pt[1]) * H : (Array.isArray(a.bbox) ? ((Number(a.bbox[1]) + Number(a.bbox[3])) / 2) * H : null);
       if (mx != null && my != null) {
-        // 细脚针头位置标记：一根很细的针杆 + 小圆头，针尖精确落在报警点。
-        // 圆头半透明，下面被挡住的轨迹仍可见；头部略偏右上，避开起点/时间珠。
-        const headR = Math.max(5.5, W * 0.013);
-        const stem = Math.max(10, W * 0.03);
-        const hx = mx + Math.max(7, W * 0.02);
-        const hy = my - stem - headR;
+        // 报警点使用 Twemoji 圆头图钉素材（U+1F4CD，细脚针头），不再手绘。
+        // 素材 36×36，针尖在 (18,35)；把针尖精确对齐到报警点，略微顺时针倾斜，
+        // 让圆头避开起点/时间珠；整体 opacity 0.8，底下轨迹仍可见。
+        const iconSize = Math.max(38, W * 0.068);
+        const ix = mx - iconSize * 0.5;
+        const iy = my - iconSize * (35 / 36);
         const f = (v) => v.toFixed(2);
-        parts.push(`<g><title>当前报警位置</title>` +
-          `<line x1="${f(mx)}" y1="${f(my)}" x2="${f(hx)}" y2="${f(hy + headR * 0.8)}" stroke="#ef4444" stroke-width="1" stroke-linecap="round" opacity=".92" vector-effect="non-scaling-stroke"/>` +
-          `<circle cx="${f(hx)}" cy="${f(hy)}" r="${f(headR)}" fill="#ef4444" fill-opacity=".56" stroke="#fff" stroke-opacity=".88" stroke-width="1.3" vector-effect="non-scaling-stroke"/>` +
-          `<circle cx="${f(hx)}" cy="${f(hy)}" r="${f(headR * 0.38)}" fill="#fff" fill-opacity=".92"/>` +
-          `<circle cx="${f(mx)}" cy="${f(my)}" r="${f(Math.max(1.5, W * 0.004))}" fill="#ef4444"/>` +
-          `</g>`);
+        parts.push(`<g transform="rotate(10 ${f(mx)} ${f(my)})"><title>当前报警位置</title>` +
+          `<image href="assets/round-pushpin.svg?v=1" x="${f(ix)}" y="${f(iy)}" width="${iconSize.toFixed(2)}" height="${iconSize.toFixed(2)}" opacity="0.8" preserveAspectRatio="xMidYMid meet"/></g>`);
       }
 
       return `<svg class="track-map" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="全部轨迹分布，当前轨迹 ${a.track_id}" style="aspect-ratio:${W} / ${H}" xmlns="http://www.w3.org/2000/svg">${parts.join('')}</svg>`;
