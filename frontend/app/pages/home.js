@@ -490,6 +490,20 @@ function initAlerts() {
           box.innerHTML = '<div class="card"><div class="empty">暂无报警记录。</div></div>';
           return;
         }
+        // 先为每条报警所属任务取全部检测框，重建该任务的完整轨迹分布。
+        // 同一 task 只请求一次；轨迹坐标保持归一化，后面按原视频宽高比绘制。
+        const taskIds = [...new Set(page.items.map((a) => a.task_id))];
+        const tracksByTask = new Map();
+        await Promise.all(taskIds.map(async (taskId) => {
+          try {
+            const dets = await api(`/detect-tasks/${taskId}/detections`);
+            tracksByTask.set(taskId, buildAlertTracks(dets));
+          } catch {
+            tracksByTask.set(taskId, []);
+          }
+        }));
+        for (const a of page.items) a._tracks = tracksByTask.get(a.task_id) || [];
+
         box.innerHTML = `<div class="gallery">${page.items.map(cardHtml).join('')}</div>`;
         const alertById = new Map(page.items.map((a) => [a.id, a]));
 
@@ -535,7 +549,7 @@ function initAlerts() {
             el.innerHTML = '<span class="ph">截图加载失败</span>';
           }
         });
-        $$('.track-spark', box).forEach((cv) => {
+        $$('.track-map', box).forEach((cv) => {
           const card = cv.closest('.thumb-card');
           const alert = alertById.get(Number(card && card.dataset.alert));
           drawAlertTrack(cv, alert);
@@ -545,19 +559,47 @@ function initAlerts() {
       }
     }
 
+    /** 用任务的全部 detections 重建所有 track 段（含断帧 / 状态回退切段）。 */
+    function buildAlertTracks(dets) {
+      const segments = [];
+      const active = new Map();
+      const sorted = [...(dets || [])].sort((a, b) => a.frame_index - b.frame_index);
+      for (const d of sorted) {
+        if (d.track_id == null) continue;
+        const tid = Number(d.track_id);
+        const state = d.track_state || '';
+        let seg = active.get(tid);
+        const reset = !seg ||
+          d.frame_index - seg.lastFrame > 4 ||
+          ((seg.lastState === 'confirmed' || seg.lastState === 'static') && state === 'tentative');
+        if (reset) {
+          seg = { track_id: tid, points: [], frames: [], lastFrame: -1, lastState: '' };
+          segments.push(seg);
+          active.set(tid, seg);
+        }
+        seg.points.push([(d.x1 + d.x2) / 2, (d.y1 + d.y2) / 2]);
+        seg.frames.push(d.frame_index);
+        seg.lastFrame = d.frame_index;
+        seg.lastState = state;
+      }
+      return segments.filter((s) => s.points.length >= 2);
+    }
+
     function cardHtml(a) {
       return `
         <div class="thumb-card" data-task="${a.task_id}" data-frame="${a.frame_index}" data-alert="${a.id}">
           <div class="thumb" data-src="${a.snapshot_url || ''}">
             <span class="ph">加载缩略图…</span>
           </div>
-          ${Array.isArray(a.track_points) && a.track_points.length >= 2 ? `
+          ${a.track_id != null && ((a._tracks && a._tracks.length) || (Array.isArray(a.track_points) && a.track_points.length >= 2)) ? `
           <div class="thumb-track">
             <div class="thumb-track-head">
-              <span class="track-label"><span class="track-dot"></span>轨迹 ${a.track_id ?? '—'}</span>
-              <span>${a.track_points.length} 个点</span>
+              <span class="track-label"><span class="track-dot"></span>轨迹分布</span>
+              <span>全部 ${(a._tracks && a._tracks.length) || 1} 条 · 当前轨迹 ${a.track_id}</span>
             </div>
-            <canvas class="track-spark" width="220" height="44" aria-label="轨迹 ${a.track_id ?? ''}"></canvas>
+            <canvas class="track-map" width="220"
+              height="${Math.max(90, Math.round(220 * (Number(a.media_height) || 512) / (Number(a.media_width) || 640)))}"
+              aria-label="全部轨迹分布，当前轨迹 ${a.track_id}"></canvas>
           </div>` : ''}
           <div class="info">
             <div class="t1">
@@ -731,65 +773,129 @@ function initAlerts() {
       }
     }
 
-    /** 缩略图下方独立的小轨迹图：不覆盖缩略图本体，避免小尺寸下遮挡目标。 */
+    /**
+     * 缩略图下方独立轨迹地图：
+     * - 画全部轨迹（灰色淡线）；
+     * - 当前报警轨迹用红色突出：告警帧之前实色、之后淡色；
+     * - 红色框 + 白圈红点标出当前报警位置；
+     * - 画布宽高比 = 原视频宽高比，坐标按完整画面归一化映射，不做路径包围盒拉伸。
+     */
     function drawAlertTrack(cv, a) {
-      if (!cv || !a || !Array.isArray(a.track_points) || a.track_points.length < 2) return;
+      if (!cv || !a) return;
+      const all = Array.isArray(a._tracks) ? a._tracks.map((s) => ({
+        track_id: s.track_id,
+        points: s.points,
+        frames: s.frames || [],
+      })) : [];
+      let cur = null;
+      for (const s of all) {
+        if (s.track_id !== Number(a.track_id)) continue;
+        if (!s.frames.length || (s.frames[0] <= a.frame_index && a.frame_index <= s.frames[s.frames.length - 1])) {
+          cur = s;
+          break;
+        }
+      }
+      // 如果任务轨迹拉取失败，退回到后端单条 track_points，至少保留当前轨迹。
+      if (!cur && Array.isArray(a.track_points) && a.track_points.length >= 2) {
+        cur = { track_id: a.track_id, points: a.track_points, frames: [] };
+        all.push(cur);
+      }
+      if (!cur && !all.length) return;
+
       const W = cv.width;
       const H = cv.height;
       const ctx = cv.getContext('2d');
       ctx.clearRect(0, 0, W, H);
-      const pts = a.track_points;
-      let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
-      for (const p of pts) {
-        minx = Math.min(minx, Number(p[0])); maxx = Math.max(maxx, Number(p[0]));
-        miny = Math.min(miny, Number(p[1])); maxy = Math.max(maxy, Number(p[1]));
-      }
-      const pad = 9;
-      const spanX = Math.max(maxx - minx, 0.025);
-      const spanY = Math.max(maxy - miny, 0.025);
-      const scale = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanY);
-      const ox = (W - (maxx - minx) * scale) / 2;
-      const oy = (H - (maxy - miny) * scale) / 2;
-      const xy = pts.map((p) => ({
-        x: ox + (Number(p[0]) - minx) * scale,
-        y: oy + (Number(p[1]) - miny) * scale,
-      }));
-      const color = '#ef4444';
+      ctx.fillStyle = 'rgba(15, 23, 42, .045)';
+      ctx.fillRect(0, 0, W, H);
+      // 整幅视频画面边框：帮助理解轨迹在原始画面中的绝对位置
+      ctx.strokeStyle = 'rgba(100, 116, 139, .35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
       ctx.save();
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
-      ctx.beginPath();
-      xy.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
-      ctx.stroke();
 
-      // 方向箭头（终点处）
-      const last = xy[xy.length - 1];
-      const prev = xy[xy.length - 2];
-      const ang = Math.atan2(last.y - prev.y, last.x - prev.x);
-      if (Math.hypot(last.x - prev.x, last.y - prev.y) > 1.5) {
+      // 1) 其他轨迹：全部淡灰显示
+      for (const s of all) {
+        if (s === cur || !s.points || s.points.length < 2) continue;
         ctx.beginPath();
-        ctx.moveTo(last.x, last.y);
-        ctx.lineTo(last.x - 7 * Math.cos(ang - 0.45), last.y - 7 * Math.sin(ang - 0.45));
-        ctx.lineTo(last.x - 7 * Math.cos(ang + 0.45), last.y - 7 * Math.sin(ang + 0.45));
-        ctx.closePath();
-        ctx.fillStyle = color;
-        ctx.fill();
+        s.points.forEach((p, i) => {
+          const x = Number(p[0]) * W;
+          const y = Number(p[1]) * H;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = 'rgba(100, 116, 139, .32)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
       }
 
-      // 起点：白底彩色环；终点：彩色圆点
-      ctx.beginPath();
-      ctx.arc(xy[0].x, xy[0].y, 3.6, 0, Math.PI * 2);
-      ctx.fillStyle = '#fff';
-      ctx.fill();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(last.x, last.y, 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.fill();
+      // 2) 当前报警轨迹：整条轨迹淡红，告警帧之前的部分实红
+      if (cur) {
+        const pts = cur.points || [];
+        const frames = cur.frames || [];
+        if (pts.length >= 2) {
+          ctx.beginPath();
+          pts.forEach((p, i) => {
+            const x = Number(p[0]) * W;
+            const y = Number(p[1]) * H;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = 'rgba(239, 68, 68, .28)';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          let upto = pts.length - 1;
+          if (frames.length) {
+            upto = frames.findIndex((f) => f >= a.frame_index);
+            if (upto < 0) upto = frames.length - 1;
+          }
+          const pre = pts.slice(0, upto + 1);
+          if (pre.length >= 2) {
+            ctx.beginPath();
+            pre.forEach((p, i) => {
+              const x = Number(p[0]) * W;
+              const y = Number(p[1]) * H;
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2.6;
+            ctx.stroke();
+          }
+        }
+      }
+
+      // 3) 当前报警框 + 报警点标记
+      if (Array.isArray(a.bbox) && a.bbox.length === 4) {
+        const bx = Number(a.bbox[0]) * W;
+        const by = Number(a.bbox[1]) * H;
+        const bw = Math.max(1, (Number(a.bbox[2]) - Number(a.bbox[0])) * W);
+        const bh = Math.max(1, (Number(a.bbox[3]) - Number(a.bbox[1])) * H);
+        ctx.strokeStyle = 'rgba(239, 68, 68, .85)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bx, by, bw, bh);
+      }
+      let pi = (cur && cur.points) ? cur.points.length - 1 : -1;
+      if (cur && cur.frames && cur.frames.length) {
+        const k = cur.frames.findIndex((f) => f >= a.frame_index);
+        if (k >= 0) pi = k;
+      }
+      const pt = (cur && cur.points && pi >= 0) ? cur.points[pi] : null;
+      const mx = pt ? Number(pt[0]) * W : (Array.isArray(a.bbox) ? ((Number(a.bbox[0]) + Number(a.bbox[2])) / 2) * W : null);
+      const my = pt ? Number(pt[1]) * H : (Array.isArray(a.bbox) ? ((Number(a.bbox[1]) + Number(a.bbox[3])) / 2) * H : null);
+      if (mx != null && my != null) {
+        ctx.beginPath();
+        ctx.arc(mx, my, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(mx, my, 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#ef4444';
+        ctx.fill();
+      }
       ctx.restore();
     }
 

@@ -24,9 +24,11 @@ def _enrich(db: Session, alerts: list[Alert]) -> list[AlertOut]:
     """
     media_ids = {a.media_id for a in alerts}
     names: dict[int, str] = {}
+    media_objs: dict[int, Media] = {}
     if media_ids:
         rows = db.scalars(select(Media).where(Media.id.in_(media_ids))).all()
         names = {m.id: m.original_name for m in rows}
+        media_objs = {m.id: m for m in rows}
 
     # 缩略图所需的区域与检测框：批量取，避免每张卡片单独 N+1。
     region_ids = {a.region_id for a in alerts}
@@ -79,6 +81,10 @@ def _enrich(db: Session, alerts: list[Alert]) -> list[AlertOut]:
     for a in alerts:
         item = AlertOut.model_validate(a)
         item.media_name = names.get(a.media_id)
+        m = media_objs.get(a.media_id)
+        if m is not None:
+            item.media_width = m.width
+            item.media_height = m.height
         if frame_image_path(a.media_id, a.frame_index).exists():
             # 相对接口路径，前端自己拼 base 并带 token 取图
             item.snapshot_url = f"/media/{a.media_id}/frames/{a.frame_index}"
