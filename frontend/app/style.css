@@ -378,6 +378,38 @@ table.grid td.mono { font-family: ui-monospace, Consolas, monospace; color: #495
   object-fit: contain;
 }
 .thumb-card .thumb .ph { color: #556; font-size: 12px; }
+.thumb-card .thumb-track {
+  padding: 8px 11px 0;
+}
+.thumb-card .thumb-track-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--mut);
+}
+.thumb-card .thumb-track-head .track-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: #334155;
+}
+.thumb-card .thumb-track-head .track-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+}
+.thumb-card .thumb-track canvas.track-spark {
+  display: block;
+  width: 100%;
+  height: 44px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, .045);
+}
 #btnPrevFrame, #btnNextFrame {
   touch-action: none;
   user-select: none;

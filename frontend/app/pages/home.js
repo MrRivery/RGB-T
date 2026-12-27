@@ -535,6 +535,11 @@ function initAlerts() {
             el.innerHTML = '<span class="ph">截图加载失败</span>';
           }
         });
+        $$('.track-spark', box).forEach((cv) => {
+          const card = cv.closest('.thumb-card');
+          const alert = alertById.get(Number(card && card.dataset.alert));
+          drawAlertTrack(cv, alert);
+        });
       } catch (err) {
         box.innerHTML = `<div class="card"><div class="empty">加载失败：${esc(err.message)}</div></div>`;
       }
@@ -546,6 +551,14 @@ function initAlerts() {
           <div class="thumb" data-src="${a.snapshot_url || ''}">
             <span class="ph">加载缩略图…</span>
           </div>
+          ${Array.isArray(a.track_points) && a.track_points.length >= 2 ? `
+          <div class="thumb-track">
+            <div class="thumb-track-head">
+              <span class="track-label"><span class="track-dot"></span>轨迹 ${a.track_id ?? '—'}</span>
+              <span>${a.track_points.length} 个点</span>
+            </div>
+            <canvas class="track-spark" width="220" height="44" aria-label="轨迹 ${a.track_id ?? ''}"></canvas>
+          </div>` : ''}
           <div class="info">
             <div class="t1">
               <span>${esc(a.media_name || '媒体 ' + a.media_id)}</span>
@@ -716,6 +729,68 @@ function initAlerts() {
         ctx.strokeRect(box.x, box.y, bw, bh);
         ctx.restore();
       }
+    }
+
+    /** 缩略图下方独立的小轨迹图：不覆盖缩略图本体，避免小尺寸下遮挡目标。 */
+    function drawAlertTrack(cv, a) {
+      if (!cv || !a || !Array.isArray(a.track_points) || a.track_points.length < 2) return;
+      const W = cv.width;
+      const H = cv.height;
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0, 0, W, H);
+      const pts = a.track_points;
+      let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+      for (const p of pts) {
+        minx = Math.min(minx, Number(p[0])); maxx = Math.max(maxx, Number(p[0]));
+        miny = Math.min(miny, Number(p[1])); maxy = Math.max(maxy, Number(p[1]));
+      }
+      const pad = 9;
+      const spanX = Math.max(maxx - minx, 0.025);
+      const spanY = Math.max(maxy - miny, 0.025);
+      const scale = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanY);
+      const ox = (W - (maxx - minx) * scale) / 2;
+      const oy = (H - (maxy - miny) * scale) / 2;
+      const xy = pts.map((p) => ({
+        x: ox + (Number(p[0]) - minx) * scale,
+        y: oy + (Number(p[1]) - miny) * scale,
+      }));
+      const color = '#ef4444';
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      xy.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 方向箭头（终点处）
+      const last = xy[xy.length - 1];
+      const prev = xy[xy.length - 2];
+      const ang = Math.atan2(last.y - prev.y, last.x - prev.x);
+      if (Math.hypot(last.x - prev.x, last.y - prev.y) > 1.5) {
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(last.x - 7 * Math.cos(ang - 0.45), last.y - 7 * Math.sin(ang - 0.45));
+        ctx.lineTo(last.x - 7 * Math.cos(ang + 0.45), last.y - 7 * Math.sin(ang + 0.45));
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+
+      // 起点：白底彩色环；终点：彩色圆点
+      ctx.beginPath();
+      ctx.arc(xy[0].x, xy[0].y, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(last.x, last.y, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
     }
 
     $('#refreshAlerts').onclick = load;

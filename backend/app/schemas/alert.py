@@ -44,6 +44,9 @@ class AlertOut(BaseModel):
     bbox: list[float] | None = None
     bbox_score: float | None = None
     bbox_class: str | None = None
+    # 轨迹摘要：告警帧所在 track 段的历史中心点（归一化 [cx,cy]）
+    track_id: int | None = None
+    track_points: list[list[float]] | None = None
 
 
 class AlertConfirmOut(BaseModel):
