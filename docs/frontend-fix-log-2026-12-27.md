@@ -1,7 +1,7 @@
-﻿# 前端问题修复记录（2026-12-27 · 最终归并版）
+# 前端问题修复记录（2026-12-27 · 最终归并版）
 
 - 分支：`feature/predictive-roi-tracking`
-- 前端缓存版本：`v=20261227t`（修改静态资源后需 `Ctrl+F5`）
+- 前端缓存版本：`v=20261227u`（修改静态资源后需 `Ctrl+F5`）
 - 本地服务：Web `http://127.0.0.1:17880`，API `http://127.0.0.1:17800`
 - 环境：本机 RTX 4050 + Docker
 
@@ -468,22 +468,60 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 
 ---
 
-## 10. 最终文件与接口状态
+## 10. 报警“确认”原地更新，不刷新列表
 
-### 10.1 前端文件
+**原现象**
+点击报警卡片上的“确认”后，页面重新请求 `/alerts` 以及所有关联任务的 detections，整块报警列表先变成“加载中…”再重绘；表现为页面刷新、列表闪动、缩略图/轨迹重新加载，滚动位置也可能丢失。
+
+**原因**
+`home.js` 和 `alerts.js` 的确认成功后都执行了 `await load()`，而 `load()` 会重拉列表、为每条报警所属任务拉取全部 detections、重建轨迹地图并重新加载缩略图。
+
+**最终实现**
+- 点击确认只调用 `POST /alerts/{id}/confirm`；
+- 成功后**只更新当前卡片**：
+  - 同行 `.row2` 原地改为“已确认”标签，确认按钮消失；
+  - 不调用 `load()`；
+  - 不重新请求 `/alerts`、各任务 detections、缩略图或轨迹；
+  - `home.js` 同步更新内存 `alertById` 的 `status`；
+- 当前筛选为“未确认”时：仅从列表移除刚确认的那张卡片；若列表为空，显示“暂无未确认报警。”；
+- 当前筛选为“全部状态”时：卡片保留在原位置并变为“已确认”；
+- 失败时恢复确认按钮并 toast 报错；
+- 涉及文件：
+  - `frontend/app/pages/home.js`
+  - `frontend/app/pages/alerts.js`
+  - HTML 静态资源统一 `v=20261227u`
+
+**验证**
+- 临时将报警 238 置为未确认，打开 `home.html?v=20261227u#secAlerts`，卡片显示“未确认 + 确认”按钮；
+- 点击确认后约 180ms：出现 toast“已确认”，卡片原地显示“已确认”，无“加载中…”，没有整块列表重绘；
+- 页面地址保持 `home.html?v=20261227u#secAlerts`；测试后报警 238 恢复为已确认（与测试前一致）；
+- `alerts.js` 使用同样的原地更新逻辑。
+
+**关键提交**
+
+```text
+`9cba8c4 fix(ui): confirm alerts in place without reloading the list`
+```
+
+---
+
+## 11. 最终文件与接口状态
+
+### 11.1 前端文件
 
 | 文件 | 最终职责 |
 |---|---|
 | `frontend/app/pages/task.js` | 原地收尾、长按步进、进度条/侧边滑块 seek preview、任务轨迹叠加、轨迹切段、采样帧依据面板、基本信息指标 |
-| `frontend/app/pages/home.js` | 报警缩略图区域/框/放大窗、报警卡片轨迹 SVG 地图、图钉与虚化、轨迹小图数据 |
+| `frontend/app/pages/home.js` | 报警缩略图区域/框/放大窗、报警卡片轨迹 SVG 地图、图钉与虚化、轨迹小图数据、确认原地更新 |
+| `frontend/app/pages/alerts.js` | 报警页卡片、确认原地更新 |
 | `frontend/app/style.css` | seek preview 浮层、轨迹图、图例、长按态、报警卡片轨迹区域 |
 | `frontend/app/assets/round-pushpin.svg` | Twemoji 圆头图钉素材（细脚针头） |
 | `frontend/app/assets/round-pushpin.LICENSE.txt` | Twemoji 素材 CC-BY 4.0 许可说明 |
 | `frontend/app/assets/back-arrow-bold.svg` | Phosphor ArrowLeft Bold 返回按钮图标（MIT） |
 | `frontend/app/assets/back-arrow-bold.LICENSE.txt` | Phosphor 素材 MIT 许可说明 |
-| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227t` |
+| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227u` |
 
-### 10.2 后端接口最终增量
+### 11.2 后端接口最终增量
 
 | 接口 | 字段 | 用途 |
 |---|---|---|
@@ -497,11 +535,12 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 本次前端增强**没有改模型、没有加迁移、没有改已部署模型权重**；
 - 报警卡片全轨迹使用现有 detections 接口在前端重建，没有新增轨迹接口。
 
-### 10.3 最终验证用例
+### 11.3 最终验证用例
 
 | 用例 | 结果 |
 |---|---|
 | 任务 205 处理完成 | 原地成功，不黑屏、不刷新 |
+| 首页报警卡片点击确认 | 原地变“已确认”，不重拉列表/缩略图/轨迹，不刷新页面 |
 | 首页报警卡片（任务 205 帧 5） | 区域/框/2× 放大窗/轨迹地图/图钉/图例正常 |
 | 任务页定位报警帧 | 暂停在报警帧，角标“已定位到报警帧 5” |
 | 长按下一帧 2.2s | 帧 5 → 37；短按上一帧 → 36 |

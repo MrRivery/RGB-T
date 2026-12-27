@@ -372,13 +372,16 @@ frontend/app/
   - 媒体参数一行：分辨率、帧率、总时长（总帧数/抽帧步长已按要求移除）；
   - 判定区：模式标签 + 选择原因 + 采样帧依据折叠面板；
   - 处理中 / 收尾时实时同步帧数、进度、耗时和推理指标。
+- **报警确认原地更新**：
+  - `home.js` / `alerts.js` 点击“确认”后只更新当前卡片为“已确认”，不再重新拉取报警列表、detections、缩略图或轨迹；
+  - 不再表现为整页刷新/列表闪动；未确认筛选下仅移除该卡片。
 
 ### 8.2 最终缓存版本
 
 所有 HTML 静态资源统一：
 
 ```text
-v=20261227t
+v=20261227u
 ```
 
 ### 8.3 最终涉及的主要文件
@@ -386,7 +389,8 @@ v=20261227t
 | 文件 | 职责 |
 |---|---|
 | `frontend/app/pages/task.js` | 原地收尾、长按步进、seek preview、任务轨迹叠加 |
-| `frontend/app/pages/home.js` | 报警缩略图、轨迹 SVG 地图、Twemoji 图钉/虚化 |
+| `frontend/app/pages/home.js` | 报警缩略图、轨迹 SVG 地图、Twemoji 图钉/虚化、确认原地更新 |
+| `frontend/app/pages/alerts.js` | 报警列表、确认原地更新 |
 | `frontend/app/style.css` | seek preview、轨迹图/图例、长按态 |
 | `frontend/app/assets/round-pushpin.svg` + LICENSE | Twemoji 细脚针头素材（CC-BY 4.0） |
 | `backend/app/schemas/alert.py` / `api/alerts.py` | 报警展示附加字段（只读、无迁移） |
