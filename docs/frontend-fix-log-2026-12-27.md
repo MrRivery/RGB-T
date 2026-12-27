@@ -1,4 +1,4 @@
-﻿# 前端问题修复记录（2026-12-27）
+# 前端问题修复记录（2026-12-27）
 
 - 分支：`feature/predictive-roi-tracking`
 - 前端缓存版本：`v=20261224c`（修改前端静态资源后需 `Ctrl+F5`）
@@ -276,7 +276,7 @@
   - 从底部进度条移到右侧滑块、或从滑块移回进度条时都能正确保持/切换；
   - 支持 pointer 与 mouse 事件。
 - 涉及文件：
-  - `frontend/app/pages/task.js`（`pages/task.js?v=20261224o`）
+  - `frontend/app/pages/task.js`（所有 HTML 静态资源统一 `v=20261224p`，含 `style.css`）
   - `frontend/app/style.css`
   - `frontend/app/task.html`
 
