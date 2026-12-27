@@ -586,6 +586,17 @@
     return trackSegmentsCache;
   }
 
+  function roundedRectPath(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
   function drawTrackLines(ctx, frameIndex, ox, oy, dw, dh, compact = false) {
     if (!showTracks || frameIndex == null) return;
     const segments = getTrackSegments();
@@ -596,42 +607,60 @@
     for (const seg of segments) {
       const pts = seg.points.filter((p) => p.frame_index <= frameIndex);
       if (pts.length < 2) continue;
+      const xy = pts.map((p) => ({ x: ox + p.cx * dw, y: oy + p.cy * dh }));
       const path = new Path2D();
-      pts.forEach((p, i) => {
-        const x = ox + p.cx * dw;
-        const y = oy + p.cy * dh;
-        if (i === 0) path.moveTo(x, y); else path.lineTo(x, y);
-      });
-      // 深色描边打底，保证在天空/树林上都清楚
-      ctx.strokeStyle = 'rgba(2, 6, 23, .55)';
-      ctx.lineWidth = compact ? 3 : 5;
-      ctx.stroke(path);
+      path.moveTo(xy[0].x, xy[0].y);
+      if (xy.length === 2) {
+        path.lineTo(xy[1].x, xy[1].y);
+      } else {
+        // 二次贝塞尔中点平滑，降低逐帧检测抖动带来的折线感。
+        for (let i = 1; i < xy.length - 1; i++) {
+          const mx = (xy[i].x + xy[i + 1].x) / 2;
+          const my = (xy[i].y + xy[i + 1].y) / 2;
+          path.quadraticCurveTo(xy[i].x, xy[i].y, mx, my);
+        }
+        path.lineTo(xy[xy.length - 1].x, xy[xy.length - 1].y);
+      }
+      // 不再加深色/黑色描边：直接使用彩色线条 + 白色圆点。
       ctx.strokeStyle = seg.color;
-      ctx.lineWidth = compact ? 1.5 : 2.5;
+      ctx.globalAlpha = compact ? 0.85 : 0.92;
+      ctx.lineWidth = compact ? 1.6 : 3;
       ctx.stroke(path);
+      ctx.globalAlpha = 1;
 
       const last = pts[pts.length - 1];
       const lx = ox + last.cx * dw;
       const ly = oy + last.cy * dh;
       ctx.beginPath();
-      ctx.arc(lx, ly, compact ? 1.6 : 3.2, 0, Math.PI * 2);
+      ctx.arc(lx, ly, compact ? 2.2 : 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, .95)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(lx, ly, compact ? 1.3 : 3.2, 0, Math.PI * 2);
       ctx.fillStyle = seg.color;
       ctx.fill();
-      if (!compact) {
-        ctx.strokeStyle = 'rgba(2, 6, 23, .75)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        const label = `#${seg.track_id}`;
+      // 只在当前帧仍活动（终点就在当前帧）的轨迹旁显示标签，
+      // 避免历史轨迹的末端全部堆着编号；标签用「轨迹 N」+ 彩色圆角底。
+      if (!compact && last.frame_index === frameIndex) {
+        const label = `轨迹 ${seg.track_id}`;
         const fs = 11;
         ctx.font = `700 ${fs}px MapleMono, ui-monospace, Consolas, monospace`;
         ctx.textBaseline = 'middle';
         const tw = ctx.measureText(label).width;
-        const tx = Math.max(4, Math.min((ctx.canvas.width || 320) - tw - 10, lx + 7));
-        const ty = Math.max(10, Math.min((ctx.canvas.height || 200) - 10, ly - 7));
-        ctx.fillStyle = 'rgba(8, 15, 25, .86)';
-        ctx.fillRect(tx - 3, ty - 8, tw + 6, 16);
+        const pillW = tw + 14;
+        const pillH = 20;
+        const cw = ctx.canvas.width || 320;
+        const ch = ctx.canvas.height || 200;
+        let tx = lx + 9;
+        let ty = ly - pillH - 9;
+        if (tx + pillW > cw - 4) tx = lx - pillW - 9;
+        tx = Math.max(4, Math.min(cw - pillW - 4, tx));
+        ty = Math.max(4, Math.min(ch - pillH - 4, ty));
+        roundedRectPath(ctx, tx, ty, pillW, pillH, 9);
         ctx.fillStyle = seg.color;
-        ctx.fillText(label, tx, ty + 0.5);
+        ctx.fill();
+        ctx.fillStyle = '#0b1220';
+        ctx.fillText(label, tx + 7, ty + pillH / 2 + 0.5);
       }
     }
     ctx.restore();
