@@ -229,6 +229,10 @@
           <input type="checkbox" id="chkMergeGhosts" checked />
           合并重叠框（演示）
         </label>
+        <label class="chk" title="显示同 track_id 的历史运动路径；由检测结果 track_id/track_state 生成">
+          <input type="checkbox" id="chkTracks" checked />
+          显示轨迹
+        </label>
         <span style="font-size:12px;color:#94a3b8">实线 = confirmed；虚线 = tentative / static（不告警）</span>
         <span class="spacer"></span>
         ${isVideo ? '<button class="btn sm" id="btnDownload">下载标注视频</button>' : ''}
@@ -333,6 +337,9 @@
   let showRegions = regionList.length > 0;
   // 演示用：把同一目标的重叠近邻框在画面上合并为一个；不改 detections/告警
   let mergeGhosts = true;
+  // 轨迹叠加：按 track_id 把各帧检测框中心连成路径；默认开
+  let showTracks = true;
+  let trackSegmentsCache = null;
   // 由「图片 / 视频」两个分支各自赋值，供开关和下载后重绘使用
   let redraw = () => {};
 
@@ -344,6 +351,11 @@
   if (chkMergeGhosts) {
     mergeGhosts = chkMergeGhosts.checked;
     chkMergeGhosts.onchange = () => { mergeGhosts = chkMergeGhosts.checked; redraw(); };
+  }
+  const chkTracks = $('#chkTracks');
+  if (chkTracks) {
+    showTracks = chkTracks.checked;
+    chkTracks.onchange = () => { showTracks = chkTracks.checked; redraw(); };
   }
 
   /* 下载标注视频：区域轮廓 + 检测框烧进画面，后端渲染。
@@ -489,6 +501,8 @@
       }
     }
 
+    if (showTracks) drawTrackLines(ctx, frameIndex, ox, oy, dw, dh, false);
+
     boxes.forEach((b, i) => {
       const state = b.track_state || '';
       const isTentative = state === 'tentative';
@@ -521,6 +535,106 @@
       ctx.fillText(label, x + 4, Math.max(11, y - 4));
       ctx.setLineDash([]);
     });
+  }
+
+  /* ---------- 轨迹：用后端 detections 的 track_id / track_state 重建路径 ---------- */
+  const TRACK_COLORS = ['#22d3ee', '#f472b6', '#a3e635', '#facc15', '#c084fc', '#2dd4bf', '#fb7185', '#93c5fd'];
+
+  function buildTrackSegments() {
+    const segments = [];
+    const active = new Map();
+    const sorted = [...frames].sort((a, b) => a.frame_index - b.frame_index);
+    for (const f of sorted) {
+      const boxes = boxesByFrame.get(f.frame_index) || [];
+      for (const b of boxes) {
+        if (b.track_id == null) continue;
+        const tid = Number(b.track_id);
+        const state = b.track_state || '';
+        const mode = (f.state && f.state.mode) || '';
+        let seg = active.get(tid);
+        const reset = !seg ||
+          f.frame_index - seg.lastFrame > 4 ||
+          ((seg.lastState === 'confirmed' || seg.lastState === 'static') && state === 'tentative') ||
+          (seg.lastMode && mode && seg.lastMode !== mode);
+        if (reset) {
+          seg = {
+            track_id: tid,
+            points: [],
+            lastFrame: -1,
+            lastState: '',
+            lastMode: '',
+            color: TRACK_COLORS[segments.length % TRACK_COLORS.length],
+          };
+          segments.push(seg);
+          active.set(tid, seg);
+        }
+        seg.points.push({
+          frame_index: f.frame_index,
+          cx: (b.x1 + b.x2) / 2,
+          cy: (b.y1 + b.y2) / 2,
+        });
+        seg.lastFrame = f.frame_index;
+        seg.lastState = state;
+        if (mode) seg.lastMode = mode;
+      }
+    }
+    return segments.filter((s) => s.points.length >= 2);
+  }
+
+  function getTrackSegments() {
+    if (!trackSegmentsCache) trackSegmentsCache = buildTrackSegments();
+    return trackSegmentsCache;
+  }
+
+  function drawTrackLines(ctx, frameIndex, ox, oy, dw, dh, compact = false) {
+    if (!showTracks || frameIndex == null) return;
+    const segments = getTrackSegments();
+    if (!segments.length) return;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    for (const seg of segments) {
+      const pts = seg.points.filter((p) => p.frame_index <= frameIndex);
+      if (pts.length < 2) continue;
+      const path = new Path2D();
+      pts.forEach((p, i) => {
+        const x = ox + p.cx * dw;
+        const y = oy + p.cy * dh;
+        if (i === 0) path.moveTo(x, y); else path.lineTo(x, y);
+      });
+      // 深色描边打底，保证在天空/树林上都清楚
+      ctx.strokeStyle = 'rgba(2, 6, 23, .55)';
+      ctx.lineWidth = compact ? 3 : 5;
+      ctx.stroke(path);
+      ctx.strokeStyle = seg.color;
+      ctx.lineWidth = compact ? 1.5 : 2.5;
+      ctx.stroke(path);
+
+      const last = pts[pts.length - 1];
+      const lx = ox + last.cx * dw;
+      const ly = oy + last.cy * dh;
+      ctx.beginPath();
+      ctx.arc(lx, ly, compact ? 1.6 : 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = seg.color;
+      ctx.fill();
+      if (!compact) {
+        ctx.strokeStyle = 'rgba(2, 6, 23, .75)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        const label = `#${seg.track_id}`;
+        const fs = 11;
+        ctx.font = `700 ${fs}px MapleMono, ui-monospace, Consolas, monospace`;
+        ctx.textBaseline = 'middle';
+        const tw = ctx.measureText(label).width;
+        const tx = Math.max(4, Math.min((ctx.canvas.width || 320) - tw - 10, lx + 7));
+        const ty = Math.max(10, Math.min((ctx.canvas.height || 200) - 10, ly - 7));
+        ctx.fillStyle = 'rgba(8, 15, 25, .86)';
+        ctx.fillRect(tx - 3, ty - 8, tw + 6, 16);
+        ctx.fillStyle = seg.color;
+        ctx.fillText(label, tx, ty + 0.5);
+      }
+    }
+    ctx.restore();
   }
 
   /* ---------------------------------------------------------- 静态图片 */
@@ -921,6 +1035,7 @@
           ctx.stroke();
         }
       }
+      if (showTracks) drawTrackLines(ctx, pf.frame_index, ox, oy, dw, dh, true);
       const pboxes = collapseGhostBoxes(boxesByFrame.get(pf.frame_index) || []);
       ctx.font = '9px MapleMono, ui-monospace, Consolas, monospace';
       ctx.textBaseline = 'top';
@@ -1165,6 +1280,7 @@
     };
     if (!frames.some((x) => x.frame_index === entry.frame_index)) frames.push(entry);
     boxesByFrame.set(m.frame_index, (m.boxes || []).map((b) => ({ ...b, frame_index: m.frame_index })));
+    trackSegmentsCache = null;
     LIVE.processed = m.processed || frames.length;
     LIVE.lastFrameAt = Date.now();
     if (m.total) LIVE.total = m.total;
@@ -1218,6 +1334,7 @@
           dbBoxes.get(d.frame_index).push(d);
         }
         for (const [idx, bs] of dbBoxes) boxesByFrame.set(idx, bs);
+        trackSegmentsCache = null;
         task = finalTask;
       } catch (err) {
         console.warn('[finalize] 最终数据拉取失败，保留当前实时结果', err);
@@ -1278,6 +1395,7 @@
           for (const [idx, bs] of dbBoxes) {
             if (!boxesByFrame.has(idx)) boxesByFrame.set(idx, bs);
           }
+          trackSegmentsCache = null;
           renderChips();
         }
         if (['succeeded', 'failed', 'timeout', 'cancelled'].includes(t.status)) {
