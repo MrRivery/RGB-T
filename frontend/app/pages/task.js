@@ -242,6 +242,13 @@
                           title="第 ${f.frame_index} 帧 · 侵入 ${f.intrusion_count} 个"></div>`;
               }).join('')}
             </div>
+            <div class="seek-preview" id="seekPreview" hidden>
+              <canvas id="seekPreviewCanvas" width="160" height="128"></canvas>
+              <div class="seek-preview-meta">
+                <span id="seekPreviewTime">00:00</span>
+                <span id="seekPreviewFrame">帧 —</span>
+              </div>
+            </div>
           </div>
 
           <div class="controls">
@@ -814,6 +821,120 @@
   });
   window.addEventListener('mousemove', (e) => { if (dragging) seekTo(e.clientX); });
   window.addEventListener('mouseup', () => { dragging = false; });
+
+  /* ---------- 进度条悬停缩略图（视频网站式 seek preview） ---------- */
+  const seekPreview = $('#seekPreview');
+  const previewCanvas = $('#seekPreviewCanvas');
+  const previewTimeEl = $('#seekPreviewTime');
+  const previewFrameEl = $('#seekPreviewFrame');
+  let previewVideo = null;
+  let previewHover = false;
+  let previewSeekTimer = 0;
+  let previewTargetMs = 0;
+
+  function ensurePreviewVideo() {
+    if (previewVideo) return previewVideo;
+    const pv = document.createElement('video');
+    pv.muted = true;
+    pv.playsInline = true;
+    pv.preload = 'auto';
+    pv.src = vid.currentSrc || vid.src;
+    pv.addEventListener('seeked', drawPreviewFrame);
+    pv.addEventListener('loadedmetadata', () => {
+      if (previewHover) requestPreviewFrame(previewTargetMs);
+    });
+    pv.addEventListener('error', () => { if (seekPreview) seekPreview.hidden = true; });
+    previewVideo = pv;
+    return pv;
+  }
+
+  function previewFrameLabel(ms) {
+    const f = nearestFrame(ms);
+    if (f) return `帧 ${f.frame_index}`;
+    return `帧 ${Math.round(ms / 1000 * (Number(media.fps) || 25))}`;
+  }
+
+  function drawPreviewFrame() {
+    if (!previewVideo || !previewCanvas) return;
+    const W = previewCanvas.width;
+    const H = previewCanvas.height;
+    const ctx = previewCanvas.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    const sw = previewVideo.videoWidth;
+    const sh = previewVideo.videoHeight;
+    if (sw && sh) {
+      const scale = Math.min(W / sw, H / sh);
+      const dw = sw * scale;
+      const dh = sh * scale;
+      ctx.drawImage(previewVideo, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    }
+    const ms = Math.max(0, previewVideo.currentTime * 1000);
+    if (previewTimeEl) previewTimeEl.textContent = fmtClock(ms);
+    if (previewFrameEl) previewFrameEl.textContent = previewFrameLabel(ms);
+  }
+
+  function requestPreviewFrame(ms) {
+    if (!seekPreview || seekPreview.hidden) return;
+    const pv = ensurePreviewVideo();
+    previewTargetMs = ms;
+    clearTimeout(previewSeekTimer);
+    previewSeekTimer = setTimeout(() => {
+      previewSeekTimer = 0;
+      if (!previewHover) return;
+      const total = durationMs || (vid.duration ? vid.duration * 1000 : 0);
+      let target = Math.max(0, Math.min(ms, total || ms));
+      if (LIVE.running) target = Math.min(target, Math.max(0, LIVE.frontierMs));
+      const applySeek = () => {
+        try { pv.currentTime = target / 1000; } catch { /* 忽略 */ }
+      };
+      if (pv.readyState >= 1) applySeek();
+      else pv.addEventListener('loadedmetadata', applySeek, { once: true });
+    }, 35);
+  }
+
+  function showSeekPreview(e) {
+    if (!seekPreview || (!durationMs && !vid.duration)) return;
+    const r = seek.getBoundingClientRect();
+    const pct = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    const total = durationMs || (vid.duration ? vid.duration * 1000 : 0);
+    const ms = pct * total;
+    previewHover = true;
+    seekPreview.hidden = false;
+    const pw = seekPreview.offsetWidth || 168;
+    const half = Math.min(pw / 2, r.width / 2);
+    const left = Math.min(r.width - half, Math.max(half, e.clientX - r.left));
+    seekPreview.style.left = `${left}px`;
+    if (previewTimeEl) previewTimeEl.textContent = fmtClock(ms);
+    if (previewFrameEl) previewFrameEl.textContent = previewFrameLabel(ms);
+    requestPreviewFrame(ms);
+  }
+
+  function hideSeekPreview() {
+    previewHover = false;
+    clearTimeout(previewSeekTimer);
+    previewSeekTimer = 0;
+    if (seekPreview) seekPreview.hidden = true;
+  }
+
+  if (seekPreview) {
+    seek.addEventListener('pointerenter', showSeekPreview);
+    seek.addEventListener('pointermove', showSeekPreview);
+    seek.addEventListener('pointerleave', hideSeekPreview);
+    seek.addEventListener('pointercancel', hideSeekPreview);
+    // 兼容只派发 mouse 事件的窗口/输入方式；与 pointer 回调重复触发时 35ms 防抖。
+    seek.addEventListener('mouseenter', showSeekPreview);
+    seek.addEventListener('mousemove', showSeekPreview);
+    seek.addEventListener('mouseleave', hideSeekPreview);
+    // 某些窗口消息/嵌入浏览器只在 window 上派发 mousemove；按坐标再判断一次。
+    window.addEventListener('mousemove', (e) => {
+      const r = seek.getBoundingClientRect();
+      const inside = e.clientX >= r.left && e.clientX <= r.right &&
+        e.clientY >= r.top && e.clientY <= r.bottom;
+      if (inside) showSeekPreview(e);
+      else if (previewHover) hideSeekPreview();
+    });
+  }
 
   // 帧区间进度条：拖动时跳转到对应帧（上方画面同步显示）
   jumpToFrame = (f) => {

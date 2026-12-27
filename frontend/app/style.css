@@ -283,6 +283,44 @@ table.grid td.mono { font-family: ui-monospace, Consolas, monospace; color: #495
 }
 .seek .mark:hover { background: #7f1d1d; }
 
+/* 进度条悬停缩略图 */
+.seek-preview {
+  position: absolute;
+  bottom: 34px;
+  z-index: 30;
+  transform: translateX(-50%);
+  pointer-events: none;
+  padding: 4px;
+  border-radius: 8px;
+  background: #0d1218;
+  border: 1px solid rgba(255, 255, 255, .28);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, .38);
+}
+.seek-preview[hidden] { display: none; }
+.seek-preview canvas {
+  display: block;
+  width: 160px;
+  height: 128px;
+  border-radius: 5px;
+  background: #000;
+}
+.seek-preview-meta {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 7px;
+  border-radius: 0 0 5px 5px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .78));
+  color: #fff;
+  font: 11px/1.4 MapleMono, ui-monospace, Consolas, monospace;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
+}
+
 .controls { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 .controls .time { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--mut); }
 .controls .spacer { flex: 1; }
