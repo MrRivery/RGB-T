@@ -130,6 +130,24 @@
       // 松开后只恢复实时刷新，不重建 DOM（避免把滑块位置重置回 0）
       const finish = () => { scrubDragging = false; };
       slider.addEventListener('change', finish);
+      // 与底部进度条一致：悬停侧边帧滑块时，在滑块上方显示带框缩略图。
+      const onSliderHover = (e) => {
+        if (!g.frames.length) return;
+        const r = slider.getBoundingClientRect();
+        const pct = Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(1, r.width)));
+        const idx = Math.round(pct * (g.frames.length - 1));
+        const f = g.frames[idx];
+        if (!f) return;
+        const fps = Number(media.fps) || 25;
+        const ms = f.frame_ts_ms != null ? Number(f.frame_ts_ms) : (f.frame_index / fps) * 1000;
+        showFramePreview(ms, e.clientX, r.top - 4);
+      };
+      slider.addEventListener('pointerenter', onSliderHover);
+      slider.addEventListener('pointermove', onSliderHover);
+      slider.addEventListener('mouseenter', onSliderHover);
+      slider.addEventListener('mousemove', onSliderHover);
+      slider.addEventListener('pointerleave', hideSeekPreview);
+      slider.addEventListener('mouseleave', hideSeekPreview);
     });
   }
 
@@ -827,6 +845,8 @@
   const previewCanvas = $('#seekPreviewCanvas');
   const previewTimeEl = $('#seekPreviewTime');
   const previewFrameEl = $('#seekPreviewFrame');
+  // 预览窗改为 fixed 并挂到 body：底部进度条和右侧帧滑块共用同一个预览浮层。
+  if (seekPreview) document.body.appendChild(seekPreview);
   let previewVideo = null;
   let previewHover = false;
   let previewTargetMs = 0;
@@ -1000,21 +1020,38 @@
     applyPreviewSeek(ms);
   }
 
+  function positionPreview(clientX, anchorTop) {
+    if (!seekPreview) return;
+    const pw = seekPreview.offsetWidth || 168;
+    const ph = seekPreview.offsetHeight || 150;
+    const half = pw / 2 + 8;
+    const left = Math.min(window.innerWidth - half, Math.max(half, clientX));
+    const top = Math.max(8, anchorTop - ph - 8);
+    seekPreview.style.left = `${left}px`;
+    seekPreview.style.top = `${top}px`;
+  }
+
+  function showPreviewAt(ms, clientX, anchorTop) {
+    if (!seekPreview) return;
+    previewHover = true;
+    seekPreview.hidden = false;
+    positionPreview(clientX, anchorTop);
+    if (previewTimeEl) previewTimeEl.textContent = fmtClock(ms);
+    if (previewFrameEl) previewFrameEl.textContent = previewFrameLabel(ms);
+    requestPreviewFrame(ms);
+  }
+
+  // 右侧「报警帧 / 全部处理帧」区间滑块的悬停入口；与底部进度条共用预览。
+  function showFramePreview(ms, clientX, anchorTop) {
+    showPreviewAt(ms, clientX, anchorTop);
+  }
+
   function showSeekPreview(e) {
     if (!seekPreview || (!durationMs && !vid.duration)) return;
     const r = seek.getBoundingClientRect();
     const pct = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
     const total = durationMs || (vid.duration ? vid.duration * 1000 : 0);
-    const ms = pct * total;
-    previewHover = true;
-    seekPreview.hidden = false;
-    const pw = seekPreview.offsetWidth || 168;
-    const half = Math.min(pw / 2, r.width / 2);
-    const left = Math.min(r.width - half, Math.max(half, e.clientX - r.left));
-    seekPreview.style.left = `${left}px`;
-    if (previewTimeEl) previewTimeEl.textContent = fmtClock(ms);
-    if (previewFrameEl) previewFrameEl.textContent = previewFrameLabel(ms);
-    requestPreviewFrame(ms);
+    showPreviewAt(pct * total, e.clientX, r.top - 4);
   }
 
   function hideSeekPreview() {
@@ -1038,7 +1075,13 @@
       const inside = e.clientX >= r.left && e.clientX <= r.right &&
         e.clientY >= r.top && e.clientY <= r.bottom;
       if (inside) showSeekPreview(e);
-      else if (previewHover) hideSeekPreview();
+      else if (previewHover) {
+        const overScrubber = [...document.querySelectorAll('.frame-scrub')].some((el) => {
+          const q = el.getBoundingClientRect();
+          return e.clientX >= q.left && e.clientX <= q.right && e.clientY >= q.top && e.clientY <= q.bottom;
+        });
+        if (!overScrubber) hideSeekPreview();
+      }
     });
   }
   // 提前初始化预览视频，首次悬停直接 seek，不必等第二个视频加载元数据。
