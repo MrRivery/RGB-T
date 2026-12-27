@@ -36,41 +36,20 @@
     const options = data.engine.options || [];
     const result = options.find((o) => o.id === 'result') || options[0] || {};
     const feature = data.engine.feature_level || options.find((o) => o.id === 'feature') || {};
-    const readonly = (data.meta.readonly || []).map((r) => (
-      r.label === '当前融合引擎'
-        ? { ...r, value: featureActive ? '特征级 OAFA-lite' : '结果级融合（result-level）' }
-        : r
-    ));
-    const reqs = feature.requirements || [];
     const resultActive = selected !== 'feature';
     const featureActive = selected === 'feature' && !!feature.available;
-    const activeName = resultActive ? (result.name || '结果级融合') : '特征级融合 · OAFA-lite';
-    const activeDesc = resultActive ? result.description : (feature.description || '');
     return `
       <section class="card settings-hero">
-        <div class="settings-hero-head">
-          <div>
-            <div class="settings-kicker">融合引擎</div>
-            <h2>当前：${esc(activeName)} <span class="tag ok">${featureActive ? '特征级已启用' : '已接入'}</span></h2>
-            <p>${esc(activeDesc || '')}</p>
-          </div>
-          <div class="settings-hero-side">
-            <span class="settings-engine-count">${options.length} 个引擎位</span>
-            <span class="settings-hero-note">${feature.available ? '结果级保留；特征级已接入，可切换' : '保留结果级，同时为特征级预留位置'}</span>
-          </div>
-        </div>
-
+        <div class="settings-kicker">融合引擎</div>
         <div class="settings-engine-grid">
           <div class="engine-card ${resultActive ? 'active' : ''}" data-engine="result" role="radio" aria-checked="${resultActive}" tabindex="0">
             <div class="engine-card-top">
               <span class="engine-radio ${resultActive ? 'selected' : ''}" aria-hidden="true"></span>
               <div>
                 <div class="engine-name">${esc(result.name || '结果级融合')}</div>
-                <div class="engine-badge-row"><span class="tag ${resultActive ? 'ok' : 'mut'}">${resultActive ? '当前启用' : '可切换'}</span><span class="engine-state-note">框结果层融合 · 已接入 pipeline</span></div>
+                <div class="engine-badge-row"><span class="tag ${resultActive ? 'ok' : 'mut'}">${resultActive ? '当前启用' : '可切换'}</span></div>
               </div>
             </div>
-            <p class="engine-desc">${esc(result.description || '')}</p>
-            <div class="engine-foot">${resultActive ? '下方“结果级融合”等参数分组即作用于该引擎。' : '点击切回结果级；旧的默认引擎仍保留。'}</div>
           </div>
 
           <div class="engine-card ${featureActive ? 'active' : ''} ${feature.available ? '' : 'unavailable'}" data-engine="feature" role="radio" aria-checked="${featureActive}" tabindex="${feature.available ? '0' : '-1'}" ${feature.available ? '' : 'aria-disabled="true"'}>
@@ -80,22 +59,11 @@
                 <div class="engine-name">特征级融合 <span class="engine-sub">OAFA-lite</span></div>
                 <div class="engine-badge-row">
                   <span class="tag ${featureActive ? 'ok' : (feature.available ? 'mut' : 'warn')}">${featureActive ? '当前启用' : (feature.available ? '可切换' : '未接入')}</span>
-                  <span class="engine-state-note">${feature.available ? 'OAFA-lite · 双流特征级融合' : (feature.weights_present ? '权重存在，但适配器未就绪' : '权重/适配器未就绪')}</span>
+                  <span class="engine-state-note">${feature.available ? '仅 fusion 模式' : '不可用'}</span>
                 </div>
               </div>
             </div>
-            <p class="engine-desc">${esc(feature.available ? (feature.description || '') : (feature.reason || ''))}</p>
-            ${reqs.length ? `<details class="engine-more">
-              <summary>查看接入要求</summary>
-              <ul>${reqs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-            </details>` : ''}
-            <div class="engine-foot ${feature.available ? '' : 'muted'}">${feature.available ? '点击切换；仅在 pipeline 走 fusion 模式时使用 OAFA-lite（显式 fusion 或 auto→fusion）。' : '未接入前保持结果级，不提供可点击的假开关。'}</div>
           </div>
-        </div>
-
-        <div class="settings-readonly" aria-label="运行环境（只读）">
-          <span class="settings-readonly-title">运行环境 · 只读</span>
-          ${readonly.map((r) => `<span class="readonly-chip"><b>${esc(r.label)}</b>${esc(r.value)}</span>`).join('')}
         </div>
       </section>`;
   }
@@ -124,27 +92,21 @@
         ${f.unit ? `<span class="setting-unit">${esc(f.unit)}</span>` : ''}
       </div>`;
     }
-    return `<div class="setting-field" data-field="${esc(f.key)}">
+    const tip = `${f.help || ''}${f.help ? ' ' : ''}默认：${fmtValue(f, f.default)}`;
+    return `<div class="setting-field" data-field="${esc(f.key)}" title="${esc(tip)}">
       <div class="setting-field-head">
         <label class="setting-label" for="${id}">${esc(f.label)}</label>
         <span class="setting-changed" hidden>已修改</span>
       </div>
       ${control}
-      <div class="setting-help">${esc(f.help)}</div>
-      <div class="setting-foot">
-        <span>默认 ${esc(fmtValue(f, f.default))}</span>
-        <span class="setting-error" hidden></span>
-      </div>
+      <div class="setting-error" hidden></div>
     </div>`;
   }
 
   function groupHtml(g) {
     return `<section class="card settings-group" data-group-panel="${esc(g.id)}" ${g.id === activeGroup ? '' : 'hidden'}>
       <div class="settings-group-head">
-        <div>
-          <h2>${esc(g.title)}</h2>
-          <p>${esc(g.description)}</p>
-        </div>
+        <h2>${esc(g.title)}</h2>
         <span class="settings-group-count">${g.fields.length} 项</span>
       </div>
       <div class="settings-fields">${g.fields.map(fieldHtml).join('')}</div>
@@ -182,10 +144,7 @@
             <span>${esc(g.title)}</span><em>${g.fields.length}</em>
           </button>`).join('')}
           <div class="settings-nav-foot ${running ? 'is-blocked' : ''}">
-            <div class="settings-run-line"><span class="settings-run-dot"></span>排队/运行中任务 <b>${running}</b></div>
-            <div>${running
-              ? '有任务正在运行，保存会被后端拒绝；请等待结束后再试。'
-              : '当前没有运行中任务，保存后对新任务/重跑任务生效。'}</div>
+            <div class="settings-run-line"><span class="settings-run-dot"></span>运行中任务 <b>${running}</b>${running ? ' · 暂不可保存' : ''}</div>
           </div>
         </aside>
         <div class="settings-content">

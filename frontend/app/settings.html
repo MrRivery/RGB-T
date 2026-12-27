@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>高级设置 · 反无人机检测与预警系统</title>
-<link rel="stylesheet" href="style.css?v=20261227x" />
+<link rel="stylesheet" href="style.css?v=20261227y" />
 </head>
 <body>
   <div id="topbar"></div>
@@ -14,7 +14,6 @@
         <h1 class="page-title">高级设置</h1>
         <span class="settings-admin-badge">管理员</span>
       </div>
-      <span class="settings-sub">调整结果级融合、模态选择、轨迹门控与告警归并参数</span>
       <span class="spacer"></span>
       <span class="settings-dirty" id="dirtyBadge" hidden>有未保存修改</span>
       <button class="btn sm" id="resetDefaults" disabled>恢复默认值</button>
@@ -25,15 +24,11 @@
       <div class="card"><div class="empty">加载中…</div></div>
     </div>
 
-    <p class="page-tip settings-tip">
-      保存后对新任务 / 重跑任务生效，已完成的任务结果不会重算；有排队或运行中的任务时，后端会拒绝保存。<br />
-      特征级 OAFA-lite 目前尚未接入，页面只展示其状态，不提供可切换的假开关；当前结果级融合保持启用。
-    </p>
   </main>
 
   <div id="toast" class="toast"></div>
-  <script src="config.js?v=20261227x"></script>
-  <script src="common.js?v=20261227x"></script>
-  <script src="pages/settings.js?v=20261227x"></script>
+  <script src="config.js?v=20261227y"></script>
+  <script src="common.js?v=20261227y"></script>
+  <script src="pages/settings.js?v=20261227y"></script>
 </body>
 </html>
