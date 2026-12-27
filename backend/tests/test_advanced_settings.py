@@ -22,20 +22,38 @@ class AdvancedSettingsTest(unittest.TestCase):
         adv.SETTINGS_FILE = self._old_file
         self._tmp.cleanup()
 
-    def test_payload_exposes_result_engine_and_unavailable_feature(self):
+    def test_payload_exposes_result_engine_and_feature_availability(self):
         p = adv.get_advanced_payload(running_tasks=2)
         self.assertEqual(p["engine"]["current"], "result")
+        self.assertEqual(p["engine"]["default"], "result")
         result = next(o for o in p["engine"]["options"] if o["id"] == "result")
         feature = next(o for o in p["engine"]["options"] if o["id"] == "feature")
         self.assertTrue(result["available"])
-        self.assertFalse(feature["available"])
-        self.assertEqual(p["engine"]["feature_level"]["status"], "not_integrated")
-        self.assertFalse(p["engine"]["feature_level"]["available"])
+        info = p["engine"]["feature_level"]
+        self.assertEqual(feature["available"], info["available"])
+        if info["available"]:
+            self.assertEqual(info["status"], "available")
+            self.assertIn("OAFA-lite", info["reason"])
+        else:
+            self.assertEqual(info["status"], "not_integrated")
         self.assertEqual(p["meta"]["running_tasks"], 2)
         self.assertEqual([g["id"] for g in p["groups"]], ["fusion", "selector", "tracker", "alerts", "detection"])
         self.assertEqual(sum(len(g["fields"]) for g in p["groups"]), 36)
         self.assertTrue(all("default" in f and "value" in f for g in p["groups"] for f in g["fields"]))
-        self.assertIn("未接入", p["meta"]["readonly"][-1]["value"])
+        self.assertIn("OAFA-lite" if info["available"] else "未接入", p["meta"]["readonly"][-1]["value"])
+
+    def test_can_select_feature_engine_when_available(self):
+        if not adv._feature_level_info()["available"]:
+            self.skipTest("OAFA-lite weights not present")
+        adv.update_advanced_settings({"fusion_engine": "feature"}, updated_by="admin")
+        self.assertEqual(settings.fusion_engine, "feature")
+        p = adv.get_advanced_payload()
+        self.assertEqual(p["engine"]["current"], "feature")
+        current = [o["id"] for o in p["engine"]["options"] if o["badge"] == "当前启用"]
+        self.assertEqual(current, ["feature"])
+        # 之后可以切回结果级，两个引擎位都保留。
+        adv.update_advanced_settings({"fusion_engine": "result"}, updated_by="admin")
+        self.assertEqual(settings.fusion_engine, "result")
 
     def test_update_persists_and_load_restores(self):
         adv.update_advanced_settings(

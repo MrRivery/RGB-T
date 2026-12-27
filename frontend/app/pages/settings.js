@@ -20,6 +20,7 @@
   let baseline = {};
   let values = {};
   let activeGroup = '';
+  let engineDefault = 'result';
   const invalidKeys = new Set();
 
   function fmtValue(f, v) {
@@ -31,56 +32,64 @@
     return `${v}${f.unit ? ' ' + f.unit : ''}`;
   }
 
-  function engineHtml(data) {
+  function engineHtml(data, selected = data.engine.current) {
     const options = data.engine.options || [];
     const result = options.find((o) => o.id === 'result') || options[0] || {};
     const feature = data.engine.feature_level || options.find((o) => o.id === 'feature') || {};
-    const readonly = data.meta.readonly || [];
+    const readonly = (data.meta.readonly || []).map((r) => (
+      r.label === '当前融合引擎'
+        ? { ...r, value: featureActive ? '特征级 OAFA-lite' : '结果级融合（result-level）' }
+        : r
+    ));
     const reqs = feature.requirements || [];
+    const resultActive = selected !== 'feature';
+    const featureActive = selected === 'feature' && !!feature.available;
+    const activeName = resultActive ? (result.name || '结果级融合') : '特征级融合 · OAFA-lite';
+    const activeDesc = resultActive ? result.description : (feature.description || '');
     return `
       <section class="card settings-hero">
         <div class="settings-hero-head">
           <div>
             <div class="settings-kicker">融合引擎</div>
-            <h2>当前：结果级融合 <span class="tag ok">已接入</span></h2>
-            <p>${esc(result.description || '')}</p>
+            <h2>当前：${esc(activeName)} <span class="tag ok">${featureActive ? '特征级已启用' : '已接入'}</span></h2>
+            <p>${esc(activeDesc || '')}</p>
           </div>
           <div class="settings-hero-side">
             <span class="settings-engine-count">${options.length} 个引擎位</span>
-            <span class="settings-hero-note">保留结果级，同时为特征级预留位置</span>
+            <span class="settings-hero-note">${feature.available ? '结果级保留；特征级已接入，可切换' : '保留结果级，同时为特征级预留位置'}</span>
           </div>
         </div>
 
         <div class="settings-engine-grid">
-          <div class="engine-card active" aria-current="true">
+          <div class="engine-card ${resultActive ? 'active' : ''}" data-engine="result" role="radio" aria-checked="${resultActive}" tabindex="0">
             <div class="engine-card-top">
-              <span class="engine-radio selected" aria-hidden="true"></span>
+              <span class="engine-radio ${resultActive ? 'selected' : ''}" aria-hidden="true"></span>
               <div>
                 <div class="engine-name">${esc(result.name || '结果级融合')}</div>
-                <div class="engine-badge-row"><span class="tag ok">当前启用</span><span class="engine-state-note">框结果层融合 · 已接入 pipeline</span></div>
+                <div class="engine-badge-row"><span class="tag ${resultActive ? 'ok' : 'mut'}">${resultActive ? '当前启用' : '可切换'}</span><span class="engine-state-note">框结果层融合 · 已接入 pipeline</span></div>
               </div>
             </div>
             <p class="engine-desc">${esc(result.description || '')}</p>
-            <div class="engine-foot">下方“结果级融合”等参数分组即作用于该引擎。</div>
+            <div class="engine-foot">${resultActive ? '下方“结果级融合”等参数分组即作用于该引擎。' : '点击切回结果级；旧的默认引擎仍保留。'}</div>
           </div>
 
-          <div class="engine-card unavailable" aria-disabled="true">
+          <div class="engine-card ${featureActive ? 'active' : ''} ${feature.available ? '' : 'unavailable'}" data-engine="feature" role="radio" aria-checked="${featureActive}" tabindex="${feature.available ? '0' : '-1'}" ${feature.available ? '' : 'aria-disabled="true"'}>
             <div class="engine-card-top">
-              <span class="engine-radio" aria-hidden="true"></span>
+              <span class="engine-radio ${featureActive ? 'selected' : ''}" aria-hidden="true"></span>
               <div>
                 <div class="engine-name">特征级融合 <span class="engine-sub">OAFA-lite</span></div>
                 <div class="engine-badge-row">
-                  <span class="tag warn">未接入</span>
-                  <span class="engine-state-note">${feature.weights_present ? '发现候选权重，但缺少推理适配器' : '本地未发现 OAFA-lite 权重'}</span>
+                  <span class="tag ${featureActive ? 'ok' : (feature.available ? 'mut' : 'warn')}">${featureActive ? '当前启用' : (feature.available ? '可切换' : '未接入')}</span>
+                  <span class="engine-state-note">${feature.available ? 'OAFA-lite · 双流特征级融合' : (feature.weights_present ? '权重存在，但适配器未就绪' : '权重/适配器未就绪')}</span>
                 </div>
               </div>
             </div>
-            <p class="engine-desc">${esc(feature.reason || '')}</p>
+            <p class="engine-desc">${esc(feature.available ? (feature.description || '') : (feature.reason || ''))}</p>
             ${reqs.length ? `<details class="engine-more">
               <summary>查看接入要求</summary>
               <ul>${reqs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
             </details>` : ''}
-            <div class="engine-foot muted">未接入前不显示可点击的切换按钮，也不会把结果级参数误用于特征级。</div>
+            <div class="engine-foot ${feature.available ? '' : 'muted'}">${feature.available ? '点击切换；仅在 pipeline 走 fusion 模式时使用 OAFA-lite（显式 fusion 或 auto→fusion）。' : '未接入前保持结果级，不提供可点击的假开关。'}</div>
           </div>
         </div>
 
@@ -149,6 +158,7 @@
     baseline = {};
     values = {};
     invalidKeys.clear();
+    engineDefault = data.engine.default || 'result';
     for (const g of data.groups) {
       for (const f of g.fields) {
         fields.push(f);
@@ -157,6 +167,8 @@
         values[f.key] = f.value;
       }
     }
+    baseline.fusion_engine = data.engine.current;
+    values.fusion_engine = data.engine.current;
     const hashGroup = location.hash.replace(/^#/, '');
     if (!data.groups.some((g) => g.id === activeGroup)) {
       activeGroup = data.groups.some((g) => g.id === hashGroup) ? hashGroup : (data.groups[0]?.id || '');
@@ -202,11 +214,13 @@
     for (const f of fields) {
       if (values[f.key] !== baseline[f.key]) dirty += 1;
     }
+    if (values.fusion_engine !== baseline.fusion_engine) dirty += 1;
     dirtyBadge.hidden = dirty === 0;
     if (dirty) dirtyBadge.textContent = `有 ${dirty} 项未保存修改`;
     const blocked = dirty === 0 || invalidKeys.size > 0;
     saveBtn.disabled = blocked;
-    const differsFromDefaults = fields.some((f) => values[f.key] !== f.default);
+    const differsFromDefaults = fields.some((f) => values[f.key] !== f.default)
+      || values.fusion_engine !== engineDefault;
     resetBtn.disabled = !differsFromDefaults && invalidKeys.size === 0;
   }
 
@@ -282,6 +296,16 @@
   root.addEventListener('input', onFieldEvent);
   root.addEventListener('change', onFieldEvent);
   root.addEventListener('click', (e) => {
+    const engineCard = e.target.closest('.engine-card[data-engine]');
+    if (engineCard && state) {
+      const id = engineCard.dataset.engine;
+      if (!id || (id === 'feature' && !state.engine.feature_level?.available)) return;
+      if (values.fusion_engine === id) return;
+      values.fusion_engine = id;
+      refreshHero();
+      updateDirtyState();
+      return;
+    }
     const btn = e.target.closest('.settings-nav-item');
     if (!btn) return;
     const gid = btn.dataset.group;
@@ -292,11 +316,18 @@
     try { history.replaceState(null, '', `#${gid}`); } catch { /* ignore */ }
   });
 
+  function refreshHero() {
+    const hero = root.querySelector('.settings-hero');
+    if (hero && state) hero.outerHTML = engineHtml(state, values.fusion_engine);
+  }
+
   resetBtn.onclick = () => {
     if (!state) return;
     invalidKeys.clear();
     for (const f of fields) values[f.key] = f.default;
+    values.fusion_engine = engineDefault;
     for (const f of fields) setDomValue(f);
+    refreshHero();
     updateDirtyState();
     toast('已填入默认值，尚未保存；请点击“保存并应用”');
   };
@@ -309,6 +340,7 @@
     }
     const payload = {};
     for (const f of fields) payload[f.key] = values[f.key];
+    payload.fusion_engine = values.fusion_engine;
     saveBtn.disabled = true;
     saveBtn.textContent = '保存中…';
     try {

@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     default_imgsz: int = 640
 
     # ---- 双模态结果级融合 ----
+    # 融合引擎：result＝结果级融合（当前线上）；feature＝OAFA-lite 特征级融合
+    fusion_engine: str = "result"
     # 检测器先以较低候选阈值出框，融合后再按 default_confidence 输出；
     # 这样跨模态只在一路弱时也能由另一路带起来，同时不把低分框暴露给告警。
     fusion_candidate_confidence: float = 0.01
@@ -56,6 +58,13 @@ class Settings(BaseSettings):
     fusion_geometry: str = "rgb"        # rgb / wbf；弱对齐下用 RGB 几何更稳
     fusion_post_nms: float = 0.50
     fusion_boost: float = 0.10
+    # ---- 特征级融合 OAFA-lite（2026-12-27 从服务器接入）----
+    # 训练数据：AVID RGB/IR 320×256；两路使用 AVID 单模态权重初始化，加载
+    # oafa_holdout_s20261224_e8/ep1.pt（inner-val 选出的 holdout 模型）。
+    feature_ckpt: str = "/app/ml/weights/oafa_lite_ep1.pt"
+    feature_rgb_weights: str = "/app/ml/weights/avid_rgb_single_y11s_320.pt"
+    feature_ir_weights: str = "/app/ml/weights/avid_ir_single_y11s_320.pt"
+    feature_imgsz: int = 320
 
     # ---- 检测管线 ----
     # 每个任务最多处理多少帧。0 或负数表示**不限制**：按 media.frame_stride

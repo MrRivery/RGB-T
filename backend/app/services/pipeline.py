@@ -51,6 +51,7 @@ from app.models import (
 from app.models.enums import DetectionMode, RequestMode
 from app.services.detector import Box, get_detector
 from app.services.fusion import FusionConfig, fuse_boxes
+from app.services.feature_detector import get_feature_detector
 from app.services.tracker import SimpleTracker, collapse_ghost_boxes
 from app.services.events import bus
 from app.services.frame_state import build_frame_state
@@ -320,6 +321,26 @@ def _execute(
         stats_ir=stats_ir,
         sample_count=len(samples),
     )
+    # 融合引擎：result = 结果级框融合；feature = OAFA-lite 双流特征级融合。
+    # 特征级只在 pipeline 实际使用 fusion 模式时生效；特征级权重/初始化失败时
+    # 安全回落到结果级，并把原因写进 decision_evidence，绝不静默失败。
+    fusion_engine = "feature" if settings.fusion_engine == "feature" else "result"
+    feature_det = None
+    feature_fallback: str | None = None
+    if fusion_engine == "feature":
+        try:
+            feature_det = get_feature_detector()
+        except Exception as exc:  # noqa: BLE001
+            fusion_engine = "result"
+            feature_det = None
+            feature_fallback = f"特征级引擎初始化失败，回落结果级：{exc}"
+    if mode == DetectionMode.fusion:
+        mode_evidence["fusion_engine"] = fusion_engine
+        if feature_fallback:
+            mode_evidence["fusion_engine_fallback"] = feature_fallback[:300]
+            reason = f"{reason}；{feature_fallback}"[:512]
+        elif fusion_engine == "feature":
+            reason = f"{reason}；融合引擎：OAFA-lite 特征级"[:512]
     task.actual_mode = mode
     task.decision_reason = reason
     try:
@@ -399,16 +420,25 @@ def _execute(
                 boxes = det_ir.detect(fp.ir, "ir", fp.frame_index)
             boxes = [b for b in boxes if b.score >= settings.default_confidence]
             ir_raw_boxes = boxes
-        else:  # fusion：两路各测一遍，再做弱对齐感知的结果级融合
-            b_rgb = det_rgb.detect(fp.rgb, "rgb", fp.frame_index) if fp.rgb is not None else []
-            b_ir = (
-                det_ir.detect(fp.ir, "ir", fp.frame_index)
-                if (fp.ir is not None and det_ir is not None)
-                else []
-            )
-            rgb_raw_boxes = b_rgb
-            ir_raw_boxes = b_ir
-            boxes = fuse_boxes(b_rgb, b_ir, fusion_cfg)
+        else:  # fusion：结果级框融合 或 OAFA-lite 特征级融合
+            if fusion_engine == "feature" and feature_det is not None and fp.rgb is not None and fp.ir is not None:
+                boxes = feature_det.detect(
+                    fp.rgb, fp.ir,
+                    conf=settings.fusion_candidate_confidence,
+                    iou=settings.default_iou,
+                )
+                boxes = [b for b in boxes if b.score >= settings.default_confidence]
+            else:
+                # 结果级：两路各测一遍，再做弱对齐感知的框融合
+                b_rgb = det_rgb.detect(fp.rgb, "rgb", fp.frame_index) if fp.rgb is not None else []
+                b_ir = (
+                    det_ir.detect(fp.ir, "ir", fp.frame_index)
+                    if (fp.ir is not None and det_ir is not None)
+                    else []
+                )
+                rgb_raw_boxes = b_rgb
+                ir_raw_boxes = b_ir
+                boxes = fuse_boxes(b_rgb, b_ir, fusion_cfg)
 
         infer_ms = int((time.perf_counter() - t_inf) * 1000)
         inference_ms_total += infer_ms

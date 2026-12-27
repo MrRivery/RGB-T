@@ -1648,6 +1648,10 @@ body.home-page .upload-grid .card > h2 { font-size: 16px; }
 .engine-card { border: 1px solid var(--bd); border-radius: 10px; padding: 13px 14px; background: #fff; min-width: 0; }
 .engine-card.active { border-color: #9dbcf8; background: linear-gradient(180deg, #fbfdff 0%, #f3f8ff 100%); box-shadow: 0 3px 10px rgba(47, 111, 235, .07); }
 .engine-card.unavailable { border-style: dashed; border-color: #d7dce2; background: #fafbfc; }
+.engine-card[data-engine]:not(.unavailable) { cursor: pointer; }
+.engine-card[data-engine]:not(.unavailable):hover { border-color: #b5c8e2; }
+.engine-card[data-engine].active:hover { border-color: #8eb1f3; }
+.engine-card[data-engine]:focus-visible { outline: 2px solid rgba(47, 111, 235, .35); outline-offset: 2px; }
 .engine-card-top { display: flex; gap: 10px; align-items: flex-start; }
 .engine-radio { flex: none; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; border: 1.5px solid #c8cfd8; display: grid; place-items: center; }
 .engine-card.unavailable .engine-radio { background: #f0f2f5; border-color: #d5dae0; }

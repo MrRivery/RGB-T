@@ -23,15 +23,6 @@ from app.core.errors import ApiError
 
 SETTINGS_FILE = Path(settings.upload_dir) / "settings" / "advanced.json"
 
-# 特征级模型在此之前只做过离线实验；这些路径用于展示“是否发现权重”，
-# 但即使存在权重，也必须先有推理适配器才允许切换。
-_FEATURE_WEIGHT_CANDIDATES = [
-    Path("/app/ml/weights/oafa_lite.pt"),
-    Path("/app/ml/weights/oafa_lite_holdout.pt"),
-    Path("/app/ml/weights/oafa_lite_holdout_s20261224_e8.pt"),
-]
-
-
 def _field(
     key: str,
     label: str,
@@ -177,46 +168,61 @@ GROUPS: list[dict[str, Any]] = [
 ]
 
 _FIELD_BY_KEY = {f["key"]: f for g in GROUPS for f in g["fields"]}
+_ENGINE_SPEC = _field(
+    "fusion_engine", "融合引擎", "select",
+    "result＝结果级融合；feature＝OAFA-lite 特征级融合（双流输入；未就绪时拒绝保存）。",
+    options=_opt(("result", "结果级融合（result-level）"), ("feature", "特征级融合 · OAFA-lite")),
+)
+_FIELD_BY_KEY["fusion_engine"] = _ENGINE_SPEC
 DEFAULTS: dict[str, Any] = {key: getattr(settings, key) for key in _FIELD_BY_KEY}
+_ENGINE_SPEC["default"] = DEFAULTS["fusion_engine"]
 
 # 在 DEFAULTS 捕获后再固定每个字段的默认值，避免后续运行时修改影响“默认值”展示。
 for _group in GROUPS:
     for _f in _group["fields"]:
         _f["default"] = DEFAULTS[_f["key"]]
 
-_ENGINE_OPTIONS = [
-    {
-        "id": "result",
-        "name": "结果级融合",
-        "badge": "当前启用",
-        "available": True,
-        "description": "RGB / IR 各跑一份检测器，再在框结果层做匹配、分数融合与 NMS；当前系统已接入。",
-    },
-    {
-        "id": "feature",
-        "name": "特征级融合 · OAFA-lite",
-        "badge": "未接入",
-        "available": False,
-        "description": "双流特征级融合此前只在离线实验脚本中验证；尚未接入 pipeline，也没有可用的本地权重/适配器。",
-    },
-]
+def _engine_options(current: str, feature: dict[str, Any]) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": "result",
+            "name": "结果级融合",
+            "badge": "当前启用" if current == "result" else "可切换",
+            "available": True,
+            "description": "RGB / IR 各跑一份检测器，再在框结果层做匹配、分数融合与 NMS；保留为默认引擎。",
+        },
+        {
+            "id": "feature",
+            "name": "特征级融合 · OAFA-lite",
+            "badge": "当前启用" if current == "feature" else ("可切换" if feature["available"] else "未接入"),
+            "available": bool(feature["available"]),
+            "description": "OAFA-lite 双流特征对齐 + 残差融合：RGB/IR 各出一路 P3/P4/P5 特征，偏移引导对齐后送入 RGB 检测头；融合模式下使用。",
+        },
+    ]
 
 
 def _feature_level_info() -> dict[str, Any]:
-    present = [str(p) for p in _FEATURE_WEIGHT_CANDIDATES if p.is_file()]
-    env_path = os.environ.get("FEATURE_LEVEL_WEIGHTS", "")
-    if env_path and Path(env_path).is_file():
-        present.append(env_path)
+    from app.services.feature_detector import feature_weights_status
+
+    st = feature_weights_status()
+    present = [p for p in (st["ckpt"], st["rgb"], st["ir"]) if Path(p).is_file()]
+    available = bool(st["available"])
     return {
         "id": "feature",
         "name": "特征级融合 · OAFA-lite",
-        "status": "not_integrated",
-        "badge": "未接入",
-        "available": False,
+        "description": "OAFA-lite 双流特征对齐 + 残差融合：RGB/IR 各出一路 P3/P4/P5 特征，偏移引导对齐后送入 RGB 检测头；融合模式下使用。",
+        "status": "available" if available else "not_integrated",
+        "badge": "可切换" if available else "未接入",
+        "available": available,
         "weights_present": bool(present),
         "weights_found": present,
-        "reason": "此前仅完成离线实验；本地没有 OAFA-lite 权重与双流特征级推理适配器，尚未接入 detection pipeline。",
-        "requirements": [
+        "checkpoint": st["ckpt"] if st["ckpt_present"] else "",
+        "reason": (
+            "OAFA-lite 特征级融合已接入（checkpoint + 双流适配器就绪）；仅在 pipeline 走 fusion 模式时使用。"
+            if available
+            else "OAFA-lite 权重或双流适配器未就绪，尚不能切换到特征级；当前保留结果级融合。"
+        ),
+        "requirements": [] if available else [
             "提供 OAFA-lite checkpoint（或可复现的训练产物）",
             "补齐双流特征级推理适配器，并接入 pipeline 的模态选择",
             "用现有 AVID/UAV-CB 验证集评估后，再开放“引擎切换”开关",
@@ -234,8 +240,8 @@ def _readonly_rows() -> list[dict[str, str]]:
         {"label": "IR 权重", "value": _name(settings.ir_weights)},
         {"label": "RGB 推理尺寸", "value": f"{settings.rgb_imgsz} px"},
         {"label": "IR 推理尺寸", "value": f"{settings.ir_imgsz} px"},
-        {"label": "当前融合引擎", "value": "结果级融合（result-level）"},
-        {"label": "特征级引擎", "value": "未接入（不可切换）"},
+        {"label": "当前融合引擎", "value": "特征级 OAFA-lite" if settings.fusion_engine == "feature" else "结果级融合（result-level）"},
+        {"label": "特征级引擎", "value": "OAFA-lite（已接入）" if _feature_level_info()["available"] else "未接入（不可切换）"},
     ]
 
 
@@ -251,6 +257,8 @@ def _read_updated_at() -> str | None:
 
 
 def get_advanced_payload(running_tasks: int = 0) -> dict[str, Any]:
+    feature = _feature_level_info()
+    current = settings.fusion_engine if settings.fusion_engine in ("result", "feature") and feature["available"] else "result"
     groups = []
     for g in GROUPS:
         fields = []
@@ -263,9 +271,10 @@ def get_advanced_payload(running_tasks: int = 0) -> dict[str, Any]:
         groups.append({**g, "fields": fields})
     return {
         "engine": {
-            "current": "result",
-            "options": _ENGINE_OPTIONS,
-            "feature_level": _feature_level_info(),
+            "current": current,
+            "default": DEFAULTS["fusion_engine"],
+            "options": _engine_options(current, feature),
+            "feature_level": feature,
         },
         "groups": groups,
         "meta": {
@@ -336,6 +345,8 @@ def _validate(values: dict[str, Any], partial: bool = True) -> tuple[dict[str, A
             merged[key] = _coerce(_FIELD_BY_KEY[key], raw)
         except ValueError as exc:
             errors.append(str(exc))
+    if merged.get("fusion_engine") == "feature" and not _feature_level_info()["available"]:
+        errors.append("特征级 OAFA-lite 尚未就绪，不能切换到 feature")
     if not errors:
         errors.extend(_validate_cross(merged))
     return merged, errors

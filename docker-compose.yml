@@ -73,6 +73,7 @@ services:
       SELECTOR_CONF_PATIENCE: ${SELECTOR_CONF_PATIENCE:-2}
       # 双模态融合候选阈值（输出仍按 DEFAULT_CONFIDENCE=.25）
       FUSION_CANDIDATE_CONFIDENCE: ${FUSION_CANDIDATE_CONFIDENCE:-0.01}
+      FUSION_ENGINE: ${FUSION_ENGINE:-result}
       # ---- 方案 A：后台执行参数 ----
       # 后台检测线程数。**必须是 1**：ultralytics 的 predict 非线程安全，
       # 单卡也只够一个进程用；要并发请走多进程 + 队列（方案 C）。
