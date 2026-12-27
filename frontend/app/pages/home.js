@@ -12,6 +12,8 @@
   const u = AUTH.user;
   if (u) {
     $('#who').textContent = `${u.display_name || u.username}（${u.role === 'admin' ? '管理员' : '用户'}）`;
+    const navSettings = $('#navSettings');
+    if (navSettings && u.role === 'admin') navSettings.hidden = false;
   }
 
   // 退出
@@ -24,6 +26,7 @@
   // 导航点击：平滑滚动
   $$('.home-nav-links a').forEach((a) => {
     a.onclick = (e) => {
+      if (!a.dataset.target) return;
       e.preventDefault();
       const sec = document.getElementById(a.dataset.target);
       if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -31,7 +34,7 @@
   });
 
   // 滚动高亮：观察每个 section，落在视口中间窄带的即为当前 section
-  const links = $$('.home-nav-links a');
+  const links = $$('.home-nav-links a[data-target]');
   const byId = {};
   links.forEach((a) => { byId[a.dataset.target] = a; });
   const secs = ['secUpload', 'secAlerts', 'secTasks']

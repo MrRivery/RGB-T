@@ -187,7 +187,7 @@ async function requireAuth() {
   }
 }
 
-/** 注入顶栏（与首页同款新导航）。active: tasks | alerts | upload */
+/** 注入顶栏（与首页同款新导航）。active: tasks | alerts | upload | settings */
 function mountTopbar(active) {
   const host = $('#topbar');
   if (!host) return;
@@ -199,6 +199,9 @@ function mountTopbar(active) {
         <a href="home.html#secTasks" class="${active === 'tasks' ? 'active' : ''}">检测任务</a>
         <a href="home.html#secAlerts" class="${active === 'alerts' ? 'active' : ''}">报警情况</a>
         <a href="home.html#secUpload" class="${active === 'upload' ? 'active' : ''}">上传素材</a>
+        ${user && user.role === 'admin'
+          ? `<a href="settings.html" class="${active === 'settings' ? 'active' : ''}">高级设置</a>`
+          : ''}
       </nav>
       <div class="home-nav-right">
         <span class="who">${user
