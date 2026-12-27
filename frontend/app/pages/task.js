@@ -10,10 +10,208 @@
   try { await document.fonts.load('12px MapleMono'); } catch {}
   mountTopbar('tasks');
 
-  /** decision_evidence 是 JSON 字符串；美观输出，解析失败时原样显示。 */
-  function prettyEvidence(raw) {
+  /* ---------------- 采样帧 / 判定依据：可读化渲染（不再直接展示 JSON） ---------------- */
+  const EV_MODE_LABELS = { auto: '自动', rgb: '可见光 RGB', ir: '热红外 IR', fusion: '双模态协同' };
+  const EV_LABELS = {
+    has_rgb: 'RGB 可用', has_ir: 'IR 可用', sample_count: '采样帧数',
+    stats_rgb: 'RGB 采样统计', stats_ir: 'IR 采样统计', thresholds: '阈值',
+    ir_quality: 'IR 质量', segments: '分段评估', confidence_feedback: '置信度反馈',
+    brightness: '亮度', contrast: '对比度', sharpness: '清晰度',
+    dark: '低照度阈值', ir_min_contrast: '红外最低对比度', ir_min_sharpness: '红外最低清晰度',
+    base_candidate: '基准候选', box_frames: '有框帧', candidate: '候选模式',
+    current: '当前模式', frames: '帧数', frames_since_switch: '累计帧',
+    high_conf: '高置信阈值', low_conf: '低置信阈值', max_score: '最高分',
+    mean_max_score: '平均最高分', min_dwell_frames: '最短保持',
+    mode: '模式', patience: '连续确认', pending: '待确认', pending_count: '待确认段数',
+    segment_index: '段序号', switched: '已切换', ir_usable: 'IR 可用',
+    contrast_ok: '对比度达标', sharpness_ok: '清晰度达标', usable: 'IR 可用',
+    threshold: '阈值', note: '说明', from: '从', to: '到',
+  };
+  function evMode(v) { return EV_MODE_LABELS[v] || v || '—'; }
+  function evNum(v, digits = 1) {
+    if (v == null || v === '') return '—';
+    const n = Number(v);
+    return Number.isFinite(n) ? n.toFixed(digits) : '—';
+  }
+  function evBool(v) { return v === true ? '是' : v === false ? '否' : '—'; }
+  function evLabel(k) { return EV_LABELS[k] || k; }
+  function parseEvidence(raw) {
+    if (raw == null || raw === '') return null;
+    if (typeof raw === 'object') return raw;
+    try { return JSON.parse(raw); } catch { return null; }
+  }
+  function evStatsTable(ev) {
+    if (!ev.stats_rgb && !ev.stats_ir) return '';
+    const rgb = ev.stats_rgb || {};
+    const ir = ev.stats_ir || {};
+    const count = ev.sample_count != null ? ` · 采样 ${evNum(ev.sample_count, 0)} 帧` : '';
+    const row = (key, name) => `<tr><td>${name}</td><td>${evNum(rgb[key], 1)}</td><td>${evNum(ir[key], 1)}</td></tr>`;
+    return `<div class="ev-section">
+      <div class="ev-section-title">采样帧统计 <span>中位数${count}</span></div>
+      <table class="ev-table">
+        <thead><tr><th>指标</th><th>可见光 RGB</th><th>热红外 IR</th></tr></thead>
+        <tbody>${row('brightness', '亮度')}${row('contrast', '对比度')}${row('sharpness', '清晰度')}</tbody>
+      </table>
+    </div>`;
+  }
+  function evThresholdChecks(ev) {
+    const th = ev.thresholds || {};
+    const rgb = ev.stats_rgb || {};
+    const ir = ev.stats_ir || {};
+    const checks = [];
+    const add = (label, actual, op, threshold, hit) => {
+      if (actual == null || threshold == null) return;
+      checks.push({ label, formula: `${actual} ${op} ${threshold}`, hit: !!hit });
+    };
+    if (rgb.brightness != null && th.dark != null) {
+      add('低照度', `RGB 亮度 ${evNum(rgb.brightness)}`, '<', evNum(th.dark, 0), Number(rgb.brightness) < Number(th.dark));
+    }
+    if (rgb.contrast != null && th.contrast != null) {
+      add('低对比', `RGB 对比度 ${evNum(rgb.contrast)}`, '<', evNum(th.contrast, 0), Number(rgb.contrast) < Number(th.contrast));
+    }
+    if (rgb.sharpness != null && th.sharpness != null) {
+      add('低清晰', `RGB 清晰度 ${evNum(rgb.sharpness, 0)}`, '<', evNum(th.sharpness, 0), Number(rgb.sharpness) < Number(th.sharpness));
+    }
+    if (ir.contrast != null && th.ir_min_contrast != null) {
+      add('IR 对比度不足', `IR 对比度 ${evNum(ir.contrast)}`, '<', evNum(th.ir_min_contrast, 0), Number(ir.contrast) < Number(th.ir_min_contrast));
+    }
+    if (ir.sharpness != null && th.ir_min_sharpness != null) {
+      add('IR 清晰度不足', `IR 清晰度 ${evNum(ir.sharpness, 0)}`, '<', evNum(th.ir_min_sharpness, 0), Number(ir.sharpness) < Number(th.ir_min_sharpness));
+    }
+    if (!checks.length) return '';
+    const items = checks.map((c) => `<div class="ev-check ${c.hit ? 'is-hit' : ''}">
+      <div class="ev-check-top"><span class="ev-check-label">${c.label}</span><span class="ev-badge ${c.hit ? 'warn' : 'ok'}">${c.hit ? '触发' : '正常'}</span></div>
+      <div class="ev-check-formula">${c.formula}</div>
+    </div>`).join('');
+    return `<div class="ev-section">
+      <div class="ev-section-title">阈值判定 <span>采样统计 vs 配置阈值</span></div>
+      <div class="ev-checks">${items}</div>
+    </div>`;
+  }
+  function evInlineStats(label, s) {
+    if (!s) return '';
+    return `<span><b>${label}</b> 亮度 ${evNum(s.brightness)} · 对比度 ${evNum(s.contrast)} · 清晰度 ${evNum(s.sharpness)}</span>`;
+  }
+  function evSegmentCard(seg, i) {
+    if (!seg || typeof seg !== 'object') return '';
+    const idx = Number.isFinite(Number(seg.segment_index)) ? Number(seg.segment_index) + 1 : i + 1;
+    const switched = seg.switched === true;
+    const pending = seg.pending ?? seg.pending_mode ?? null;
+    const pendingText = `${pending ? evMode(pending) + ' · ' : ''}${evNum(seg.pending_count, 0)}/${evNum(seg.patience, 0)}`;
+    const summary = `<summary>
+      <span class="ev-seg-index">段 ${idx}</span>
+      <span class="ev-seg-main">${evMode(seg.current || seg.mode)} → 候选 ${evMode(seg.candidate)}</span>
+      <span class="ev-seg-score">最高 <b>${evNum(seg.max_score, 3)}</b> · 平均 <b>${evNum(seg.mean_max_score, 3)}</b></span>
+      <span class="ev-badge ${switched ? 'warn' : 'muted'}">${switched ? '已切换' : '未切换'}</span>
+    </summary>`;
+    const body = `<div class="ev-seg-body">
+      <div class="ev-kv">
+        <span>帧数 <b>${evNum(seg.frames, 0)}</b></span>
+        <span>有框帧 <b>${evNum(seg.box_frames, 0)}</b></span>
+        <span>基准候选 <b>${evMode(seg.base_candidate)}</b></span>
+        <span>当前 <b>${evMode(seg.current || seg.mode)}</b></span>
+        <span>候选 <b>${evMode(seg.candidate)}</b></span>
+        <span>累计帧 <b>${evNum(seg.frames_since_switch, 0)}</b></span>
+        <span>待确认 <b>${pendingText}</b></span>
+        <span>高/低置信阈值 <b>${evNum(seg.high_conf, 2)} / ${evNum(seg.low_conf, 2)}</b></span>
+        <span>最短保持 <b>${evNum(seg.min_dwell_frames, 0)} 帧</b></span>
+        <span>IR 可用 <b>${evBool(seg.ir_usable)}</b></span>
+      </div>
+      <div class="ev-seg-stats">${evInlineStats('RGB', seg.stats_rgb)}${evInlineStats('IR', seg.stats_ir)}</div>
+    </div>`;
+    return `<details class="ev-seg">${summary}${body}</details>`;
+  }
+  function evSegmentsList(segments) {
+    if (!Array.isArray(segments) || !segments.length) return '';
+    return `<div class="ev-section">
+      <div class="ev-section-title">分段评估 <span>共 ${segments.length} 段 · 点击每段展开</span></div>
+      <div class="ev-segments">${segments.map(evSegmentCard).join('')}</div>
+    </div>`;
+  }
+  function evConfidenceFeedback(cf) {
+    if (!cf || typeof cf !== 'object') return '';
+    const bits = [];
+    if (cf.frames != null) bits.push(`采样帧 <b>${evNum(cf.frames, 0)}</b>`);
+    if (cf.mean_max_score != null) bits.push(`平均最高分 <b>${evNum(cf.mean_max_score, 3)}</b>`);
+    if (cf.max_score != null) bits.push(`最高分 <b>${evNum(cf.max_score, 3)}</b>`);
+    if (cf.box_frames != null) bits.push(`有框帧 <b>${evNum(cf.box_frames, 0)}</b>`);
+    if (cf.threshold != null) bits.push(`阈值 <b>${evNum(cf.threshold, 2)}</b>`);
+    if (cf.switched != null) bits.push(`已切换 <b>${evBool(cf.switched)}</b>`);
+    if (cf.from || cf.to) bits.push(`模式 <b>${evMode(cf.from)} → ${evMode(cf.to)}</b>`);
+    return `<div class="ev-section">
+      <div class="ev-section-title">前 N 帧置信度反馈</div>
+      ${cf.note ? `<div class="ev-note">${esc(String(cf.note))}</div>` : ''}
+      <div class="ev-kv">${bits.map((x) => `<span>${x}</span>`).join('')}</div>
+    </div>`;
+  }
+  function evGenericValue(v, depth = 0) {
+    if (v == null) return '—';
+    if (typeof v === 'boolean') return evBool(v);
+    if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+    if (typeof v === 'string') return esc(v);
+    if (Array.isArray(v)) {
+      if (!v.length) return '—';
+      if (depth >= 2) return `[${v.length} 项]`;
+      return v.map((x, i) => `<div class="ev-raw-item">${i + 1}. ${evGenericValue(x, depth + 1)}</div>`).join('');
+    }
+    if (typeof v === 'object') {
+      if (depth >= 2) return '…';
+      return Object.entries(v).map(([k, x]) => `<div class="ev-raw-item"><b>${esc(evLabel(k))}</b>：${evGenericValue(x, depth + 1)}</div>`).join('');
+    }
+    return esc(String(v));
+  }
+  function evExtras(ev) {
+    const known = new Set(['has_rgb', 'has_ir', 'sample_count', 'stats_rgb', 'stats_ir', 'thresholds', 'ir_quality', 'segments', 'confidence_feedback']);
+    const extras = Object.entries(ev).filter(([k, v]) => !known.has(k) && v != null);
+    if (!extras.length) return '';
+    return `<details class="ev-extra"><summary>其他依据字段（${extras.length}）</summary>
+      <div class="ev-raw">${extras.map(([k, v]) => `<div class="ev-raw-item"><b>${esc(evLabel(k))}</b>：${evGenericValue(v)}</div>`).join('')}</div>
+    </details>`;
+  }
+  function renderEvidenceObject(ev, task) {
+    const knownKeys = ['has_rgb', 'has_ir', 'sample_count', 'stats_rgb', 'stats_ir', 'thresholds', 'ir_quality', 'segments', 'confidence_feedback'];
+    if (!knownKeys.some((k) => k in ev)) {
+      return `<div class="ev-panel"><div class="ev-raw">${evGenericValue(ev)}</div></div>`;
+    }
+    const parts = [];
+    const chips = [];
+    if (ev.sample_count != null) chips.push(`采样帧 <b>${evNum(ev.sample_count, 0)}</b> 帧`);
+    if (ev.has_rgb != null) chips.push(`RGB <b>${ev.has_rgb ? '可用' : '缺失'}</b>`);
+    if (ev.has_ir != null) chips.push(`IR <b>${ev.has_ir ? '可用' : '缺失'}</b>`);
+    if (ev.ir_quality && typeof ev.ir_quality === 'object') {
+      chips.push(`IR 质量 <b>${ev.ir_quality.usable ? '可用' : '不足'}</b>`);
+    }
+    parts.push(`<div class="ev-summary">
+      <div class="ev-verdict"><span class="ev-kicker">自动判定</span><span class="ev-mode-pill">${esc(evMode(task && task.actual_mode))}</span></div>
+      <div class="ev-meta">${chips.map((c) => `<span class="ev-chip">${c}</span>`).join('')}</div>
+    </div>`);
+    if (task && task.decision_reason) parts.push(`<div class="ev-reason-line">${esc(task.decision_reason)}</div>`);
+    parts.push(evStatsTable(ev));
+    parts.push(evThresholdChecks(ev));
+    parts.push(evSegmentsList(ev.segments));
+    parts.push(evConfidenceFeedback(ev.confidence_feedback));
+    parts.push(evExtras(ev));
+    return `<div class="ev-panel">${parts.join('')}</div>`;
+  }
+  function renderDecisionEvidence(raw, task) {
     if (!raw) return '';
-    try { return JSON.stringify(JSON.parse(raw), null, 2); } catch { return String(raw); }
+    const ev = parseEvidence(raw);
+    if (!ev) {
+      return `<div class="ev-panel"><div class="ev-note">选择依据无法解析，以下为原始文本：</div><pre class="ev-fallback-pre">${esc(String(raw))}</pre></div>`;
+    }
+    if (typeof ev !== 'object' || Array.isArray(ev)) {
+      return `<div class="ev-panel"><div class="ev-raw">${evGenericValue(ev)}</div></div>`;
+    }
+    return renderEvidenceObject(ev, task);
+  }
+  function decisionEvidenceSummary(raw, task) {
+    const ev = parseEvidence(raw);
+    if (!ev || typeof ev !== 'object') return '';
+    const bits = [];
+    if (ev.sample_count != null) bits.push(`采样 ${evNum(ev.sample_count, 0)} 帧`);
+    if (Array.isArray(ev.segments) && ev.segments.length) bits.push(`${ev.segments.length} 段评估`);
+    if (task && task.actual_mode) bits.push(evMode(task.actual_mode));
+    return bits.length ? `（${bits.join(' · ')}）` : '';
   }
 
   const detailBox = $('#detailBox');
@@ -190,6 +388,9 @@
 
   document.title = `${media.original_name || '检测任务 ' + task.id} · 检测详情`;
 
+  const evSummaryText = task.decision_evidence ? decisionEvidenceSummary(task.decision_evidence, task) : '';
+  const evHtml = task.decision_evidence ? renderDecisionEvidence(task.decision_evidence, task) : '';
+
   detailBox.innerHTML = `
     <div class="detail-head">
       <a class="back" href="home.html#secTasks">← 返回列表</a>
@@ -212,9 +413,9 @@
         <div><span class="k">推理累计</span><span class="v" id="kvInfer">${task.inference_ms_total != null ? task.inference_ms_total + ' ms' : '—'}</span></div>
       </div>
       <div class="reason"><b>模式选择原因：</b>${esc(task.decision_reason || '—')}</div>
-      ${task.decision_evidence ? `<details class="decision-evidence" style="margin-top:8px">
-        <summary style="cursor:pointer;color:#94a3b8">查看选择依据（采样帧统计 / 阈值）</summary>
-        <pre style="white-space:pre-wrap;font-size:12px;color:#94a3b8;margin:8px 0 0">${esc(prettyEvidence(task.decision_evidence))}</pre>
+      ${task.decision_evidence ? `<details class="decision-evidence">
+        <summary>查看采样帧与判定依据${evSummaryText}</summary>
+        ${evHtml}
       </details>` : ''}
     </div>
 
