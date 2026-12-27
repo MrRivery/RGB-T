@@ -1,0 +1,1838 @@
+{
+  "experiment": "tracker motion (option 3) + ghost dedup (option 4), task replay",
+  "date": "2026-12-27",
+  "task": {
+    "task_id": 205,
+    "media_id": 135,
+    "frames": 273,
+    "variants": [
+      {
+        "variant": "baseline(net,0.08)",
+        "alert_frame_count": 61,
+        "alert_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          57,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67
+        ],
+        "confirmed_total": 255,
+        "tracks_created": 15,
+        "ghost_removed": 0,
+        "state_at_56_60": {
+          "56": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.562,
+              "alert_allowed": false
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.4198,
+              "alert_allowed": false
+            }
+          ],
+          "57": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.7883,
+              "alert_allowed": true
+            }
+          ],
+          "58": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.5649,
+              "alert_allowed": false
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.5307,
+              "alert_allowed": false
+            }
+          ],
+          "59": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.5513,
+              "alert_allowed": false
+            },
+            {
+              "track_id": 5,
+              "state": "confirmed",
+              "score": 0.5373,
+              "alert_allowed": true
+            }
+          ],
+          "60": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.706,
+              "alert_allowed": true
+            }
+          ]
+        }
+      },
+      {
+        "variant": "3-path(0.08)",
+        "alert_frame_count": 61,
+        "alert_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          57,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67
+        ],
+        "confirmed_total": 264,
+        "tracks_created": 15,
+        "ghost_removed": 0,
+        "state_at_56_60": {
+          "56": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.562,
+              "alert_allowed": false
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.4198,
+              "alert_allowed": false
+            }
+          ],
+          "57": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.7883,
+              "alert_allowed": true
+            }
+          ],
+          "58": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.5649,
+              "alert_allowed": false
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.5307,
+              "alert_allowed": false
+            }
+          ],
+          "59": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.5513,
+              "alert_allowed": false
+            },
+            {
+              "track_id": 5,
+              "state": "confirmed",
+              "score": 0.5373,
+              "alert_allowed": true
+            }
+          ],
+          "60": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.706,
+              "alert_allowed": true
+            }
+          ]
+        }
+      },
+      {
+        "variant": "3-recent5(0.08)",
+        "alert_frame_count": 60,
+        "alert_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67
+        ],
+        "confirmed_total": 273,
+        "tracks_created": 15,
+        "ghost_removed": 0,
+        "state_at_56_60": {
+          "56": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.562,
+              "alert_allowed": false
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.4198,
+              "alert_allowed": false
+            }
+          ],
+          "57": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.7883,
+              "alert_allowed": true
+            }
+          ],
+          "58": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5649,
+              "alert_allowed": true
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.5307,
+              "alert_allowed": false
+            }
+          ],
+          "59": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5513,
+              "alert_allowed": true
+            },
+            {
+              "track_id": 5,
+              "state": "confirmed",
+              "score": 0.5373,
+              "alert_allowed": true
+            }
+          ],
+          "60": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.706,
+              "alert_allowed": true
+            }
+          ]
+        }
+      },
+      {
+        "variant": "3-recent3(0.08)",
+        "alert_frame_count": 60,
+        "alert_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67
+        ],
+        "confirmed_total": 271,
+        "tracks_created": 15,
+        "ghost_removed": 0,
+        "state_at_56_60": {
+          "56": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.562,
+              "alert_allowed": false
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.4198,
+              "alert_allowed": false
+            }
+          ],
+          "57": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.7883,
+              "alert_allowed": true
+            }
+          ],
+          "58": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5649,
+              "alert_allowed": true
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.5307,
+              "alert_allowed": false
+            }
+          ],
+          "59": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5513,
+              "alert_allowed": true
+            },
+            {
+              "track_id": 5,
+              "state": "confirmed",
+              "score": 0.5373,
+              "alert_allowed": true
+            }
+          ],
+          "60": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.706,
+              "alert_allowed": true
+            }
+          ]
+        }
+      },
+      {
+        "variant": "3-max(0.08)",
+        "alert_frame_count": 62,
+        "alert_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67
+        ],
+        "confirmed_total": 276,
+        "tracks_created": 15,
+        "ghost_removed": 0,
+        "state_at_56_60": {
+          "56": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.562,
+              "alert_allowed": false
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.4198,
+              "alert_allowed": false
+            }
+          ],
+          "57": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.7883,
+              "alert_allowed": true
+            }
+          ],
+          "58": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5649,
+              "alert_allowed": true
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.5307,
+              "alert_allowed": false
+            }
+          ],
+          "59": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5513,
+              "alert_allowed": true
+            },
+            {
+              "track_id": 5,
+              "state": "confirmed",
+              "score": 0.5373,
+              "alert_allowed": true
+            }
+          ],
+          "60": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.706,
+              "alert_allowed": true
+            }
+          ]
+        }
+      },
+      {
+        "variant": "4-dedup(net,0.08)",
+        "alert_frame_count": 56,
+        "alert_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          57,
+          60,
+          65,
+          66,
+          67
+        ],
+        "confirmed_total": 228,
+        "tracks_created": 6,
+        "ghost_removed": 67,
+        "state_at_56_60": {
+          "56": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.562,
+              "alert_allowed": false
+            }
+          ],
+          "57": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.7883,
+              "alert_allowed": true
+            }
+          ],
+          "58": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.5649,
+              "alert_allowed": false
+            }
+          ],
+          "59": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.5513,
+              "alert_allowed": false
+            }
+          ],
+          "60": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.706,
+              "alert_allowed": true
+            }
+          ]
+        }
+      },
+      {
+        "variant": "3-path+4-dedup(0.08)",
+        "alert_frame_count": 58,
+        "alert_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          57,
+          60,
+          63,
+          64,
+          65,
+          66,
+          67
+        ],
+        "confirmed_total": 233,
+        "tracks_created": 6,
+        "ghost_removed": 67,
+        "state_at_56_60": {
+          "56": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.562,
+              "alert_allowed": false
+            }
+          ],
+          "57": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.7883,
+              "alert_allowed": true
+            }
+          ],
+          "58": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.5649,
+              "alert_allowed": false
+            }
+          ],
+          "59": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.5513,
+              "alert_allowed": false
+            }
+          ],
+          "60": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.706,
+              "alert_allowed": true
+            }
+          ]
+        }
+      },
+      {
+        "variant": "3-max+4-dedup(0.08)",
+        "alert_frame_count": 62,
+        "alert_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67
+        ],
+        "confirmed_total": 248,
+        "tracks_created": 6,
+        "ghost_removed": 67,
+        "state_at_56_60": {
+          "56": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.562,
+              "alert_allowed": false
+            }
+          ],
+          "57": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.7883,
+              "alert_allowed": true
+            }
+          ],
+          "58": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5649,
+              "alert_allowed": true
+            }
+          ],
+          "59": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5513,
+              "alert_allowed": true
+            }
+          ],
+          "60": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.706,
+              "alert_allowed": true
+            }
+          ]
+        }
+      },
+      {
+        "variant": "3-path(0.05)",
+        "alert_frame_count": 63,
+        "alert_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67
+        ],
+        "confirmed_total": 311,
+        "tracks_created": 15,
+        "ghost_removed": 0,
+        "state_at_56_60": {
+          "56": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.562,
+              "alert_allowed": true
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.4198,
+              "alert_allowed": false
+            }
+          ],
+          "57": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.7883,
+              "alert_allowed": true
+            }
+          ],
+          "58": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5649,
+              "alert_allowed": true
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.5307,
+              "alert_allowed": false
+            }
+          ],
+          "59": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5513,
+              "alert_allowed": true
+            },
+            {
+              "track_id": 5,
+              "state": "confirmed",
+              "score": 0.5373,
+              "alert_allowed": true
+            }
+          ],
+          "60": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.706,
+              "alert_allowed": true
+            }
+          ]
+        }
+      },
+      {
+        "variant": "3-recent5(0.05)",
+        "alert_frame_count": 62,
+        "alert_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67
+        ],
+        "confirmed_total": 295,
+        "tracks_created": 15,
+        "ghost_removed": 0,
+        "state_at_56_60": {
+          "56": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.562,
+              "alert_allowed": true
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.4198,
+              "alert_allowed": false
+            }
+          ],
+          "57": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.7883,
+              "alert_allowed": true
+            }
+          ],
+          "58": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5649,
+              "alert_allowed": true
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.5307,
+              "alert_allowed": false
+            }
+          ],
+          "59": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5513,
+              "alert_allowed": true
+            },
+            {
+              "track_id": 5,
+              "state": "confirmed",
+              "score": 0.5373,
+              "alert_allowed": true
+            }
+          ],
+          "60": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.706,
+              "alert_allowed": true
+            }
+          ]
+        }
+      },
+      {
+        "variant": "3-path+4-dedup(0.05)",
+        "alert_frame_count": 63,
+        "alert_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67
+        ],
+        "confirmed_total": 271,
+        "tracks_created": 6,
+        "ghost_removed": 67,
+        "state_at_56_60": {
+          "56": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.562,
+              "alert_allowed": true
+            }
+          ],
+          "57": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.7883,
+              "alert_allowed": true
+            }
+          ],
+          "58": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5649,
+              "alert_allowed": true
+            }
+          ],
+          "59": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5513,
+              "alert_allowed": true
+            }
+          ],
+          "60": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.706,
+              "alert_allowed": true
+            }
+          ]
+        }
+      },
+      {
+        "variant": "3-recent5+4-dedup(0.05)",
+        "alert_frame_count": 62,
+        "alert_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67
+        ],
+        "confirmed_total": 256,
+        "tracks_created": 6,
+        "ghost_removed": 67,
+        "state_at_56_60": {
+          "56": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.562,
+              "alert_allowed": true
+            }
+          ],
+          "57": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.7883,
+              "alert_allowed": true
+            }
+          ],
+          "58": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5649,
+              "alert_allowed": true
+            }
+          ],
+          "59": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5513,
+              "alert_allowed": true
+            }
+          ],
+          "60": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.706,
+              "alert_allowed": true
+            }
+          ]
+        }
+      },
+      {
+        "variant": "3-max(0.06)",
+        "alert_frame_count": 63,
+        "alert_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67
+        ],
+        "confirmed_total": 299,
+        "tracks_created": 15,
+        "ghost_removed": 0,
+        "state_at_56_60": {
+          "56": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.562,
+              "alert_allowed": true
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.4198,
+              "alert_allowed": false
+            }
+          ],
+          "57": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.7883,
+              "alert_allowed": true
+            }
+          ],
+          "58": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5649,
+              "alert_allowed": true
+            },
+            {
+              "track_id": 5,
+              "state": "tentative",
+              "score": 0.5307,
+              "alert_allowed": false
+            }
+          ],
+          "59": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5513,
+              "alert_allowed": true
+            },
+            {
+              "track_id": 5,
+              "state": "confirmed",
+              "score": 0.5373,
+              "alert_allowed": true
+            }
+          ],
+          "60": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.706,
+              "alert_allowed": true
+            }
+          ]
+        }
+      },
+      {
+        "variant": "3-max+4-dedup(0.06)",
+        "alert_frame_count": 63,
+        "alert_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67
+        ],
+        "confirmed_total": 262,
+        "tracks_created": 6,
+        "ghost_removed": 67,
+        "state_at_56_60": {
+          "56": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.562,
+              "alert_allowed": true
+            }
+          ],
+          "57": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.7883,
+              "alert_allowed": true
+            }
+          ],
+          "58": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5649,
+              "alert_allowed": true
+            }
+          ],
+          "59": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5513,
+              "alert_allowed": true
+            }
+          ],
+          "60": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.706,
+              "alert_allowed": true
+            }
+          ]
+        }
+      },
+      {
+        "variant": "3-max+4-dedup(0.07)",
+        "alert_frame_count": 62,
+        "alert_frames": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67
+        ],
+        "confirmed_total": 251,
+        "tracks_created": 6,
+        "ghost_removed": 67,
+        "state_at_56_60": {
+          "56": [
+            {
+              "track_id": 1,
+              "state": "static",
+              "score": 0.562,
+              "alert_allowed": false
+            }
+          ],
+          "57": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.7883,
+              "alert_allowed": true
+            }
+          ],
+          "58": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5649,
+              "alert_allowed": true
+            }
+          ],
+          "59": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.5513,
+              "alert_allowed": true
+            }
+          ],
+          "60": [
+            {
+              "track_id": 1,
+              "state": "confirmed",
+              "score": 0.706,
+              "alert_allowed": true
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
