@@ -863,13 +863,71 @@
     ctx.fillRect(0, 0, W, H);
     const sw = previewVideo.videoWidth;
     const sh = previewVideo.videoHeight;
+    let ox = 0, oy = 0, dw = W, dh = H;
     if (sw && sh) {
       const scale = Math.min(W / sw, H / sh);
-      const dw = sw * scale;
-      const dh = sh * scale;
-      ctx.drawImage(previewVideo, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      dw = sw * scale;
+      dh = sh * scale;
+      ox = (W - dw) / 2;
+      oy = (H - dh) / 2;
+      ctx.drawImage(previewVideo, ox, oy, dw, dh);
     }
     const ms = Math.max(0, previewVideo.currentTime * 1000);
+    // 带框缩略图：跟随主播放器的区域/检测框/轨迹状态显示样式。
+    const pf = nearestFrame(ms);
+    if (pf && sw && sh) {
+      const f = frames.find((x) => x.frame_index === pf.frame_index);
+      const count = f ? (f.intrusion_count || 0) : 0;
+      ctx.save();
+      if (showRegions) {
+        for (const r of regionList) {
+          const rp = r.points;
+          if (!rp || rp.length < 3) continue;
+          ctx.beginPath();
+          ctx.moveTo(ox + rp[0][0] * dw, oy + rp[0][1] * dh);
+          for (let k = 1; k < rp.length; k++) ctx.lineTo(ox + rp[k][0] * dw, oy + rp[k][1] * dh);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(245, 158, 11, .15)';
+          ctx.fill();
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+      }
+      const pboxes = collapseGhostBoxes(boxesByFrame.get(pf.frame_index) || []);
+      ctx.font = '9px MapleMono, ui-monospace, Consolas, monospace';
+      ctx.textBaseline = 'top';
+      pboxes.forEach((b, i) => {
+        const state = b.track_state || '';
+        const isTentative = state === 'tentative';
+        const isStatic = state === 'static';
+        const tracked = isTentative || isStatic;
+        const inside = !tracked && b.alert_allowed !== false && i < count;
+        const x = ox + b.x1 * dw;
+        const y = oy + b.y1 * dh;
+        const bw = Math.max(1, (b.x2 - b.x1) * dw);
+        const bh = Math.max(1, (b.y2 - b.y1) * dh);
+        ctx.setLineDash(tracked ? [3, 2] : []);
+        ctx.strokeStyle = tracked ? (isStatic ? '#cbd5e1' : '#fb923c') : (inside ? '#ef4444' : '#22c55e');
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, bw, bh);
+        if (typeof b.score === 'number') {
+          const prefix = isTentative ? '暂定 ' : isStatic ? '静态 ' : '';
+          const label = prefix + b.score.toFixed(2) + (inside ? ' 侵入' : '');
+          const tw = ctx.measureText(label).width;
+          const lx = Math.max(0, Math.min(W - tw - 4, x));
+          const ly = Math.max(0, y - 11);
+          ctx.fillStyle = tracked
+            ? (isStatic ? 'rgba(100, 116, 139, .92)' : 'rgba(245, 158, 11, .92)')
+            : (inside ? 'rgba(239, 68, 68, .92)' : 'rgba(34, 197, 94, .92)');
+          ctx.fillRect(lx, ly, tw + 4, 10);
+          ctx.fillStyle = '#fff';
+          ctx.fillText(label, lx + 2, ly + 1);
+        }
+      });
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
     if (previewTimeEl) previewTimeEl.textContent = fmtClock(ms);
     if (previewFrameEl) previewFrameEl.textContent = previewFrameLabel(ms);
   }
