@@ -779,24 +779,68 @@ function initAlerts() {
       '#65a30d', '#c2410c', '#0d9488', '#9333ea', '#0369a1', '#a21caf',
     ];
 
-    /** 在归一化中心点序列的 index 处生成一个方向箭头（SVG polygon）。 */
-    function svgArrowAt(pts, index, W, H, color, size) {
-      if (!pts || index < 1 || index >= pts.length) return '';
-      const a1 = pts[index - 1];
-      const a2 = pts[index];
-      const x1 = Number(a1[0]) * W, y1 = Number(a1[1]) * H;
-      const x2 = Number(a2[0]) * W, y2 = Number(a2[1]) * H;
-      if (Math.hypot(x2 - x1, y2 - y1) < 0.5) return '';
-      const ang = Math.atan2(y2 - y1, x2 - x1);
-      const lx = x2 - size * Math.cos(ang - 0.44);
-      const ly = y2 - size * Math.sin(ang - 0.44);
-      const rx = x2 - size * Math.cos(ang + 0.44);
-      const ry = y2 - size * Math.sin(ang + 0.44);
-      return `<polygon points="${x2.toFixed(2)},${y2.toFixed(2)} ${lx.toFixed(2)},${ly.toFixed(2)} ${rx.toFixed(2)},${ry.toFixed(2)}" fill="${color}"/>`;
-    }
-
     function svgPathD(pts, W, H) {
       return pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${(Number(p[0]) * W).toFixed(2)},${(Number(p[1]) * H).toFixed(2)}`).join(' ');
+    }
+
+    /**
+     * 轨迹起始方向指示：不把箭头压在线上，而是在轨迹起点旁另起一条
+     * 短虚线 + 空心箭头；只在第一小段显示。自动选择离其他轨迹更远的一侧。
+     */
+    function svgDirectionGuide(pts, W, H, obstacles) {
+      if (!pts || pts.length < 2) return '';
+      const xy = (p) => ({ x: Number(p[0]) * W, y: Number(p[1]) * H });
+      const p0 = xy(pts[0]);
+      const k = Math.min(pts.length - 1, 4);
+      const pk = xy(pts[k]);
+      let ux = pk.x - p0.x, uy = pk.y - p0.y;
+      let uLen = Math.hypot(ux, uy);
+      if (uLen < 0.5) {
+        const pn = xy(pts[pts.length - 1]);
+        ux = pn.x - p0.x; uy = pn.y - p0.y;
+        uLen = Math.hypot(ux, uy);
+      }
+      if (uLen < 0.5) return '';
+      ux /= uLen; uy /= uLen;
+      const nx = -uy, ny = ux;
+      const off = Math.max(9, W * 0.045);
+      const guideLen = Math.max(W * 0.075, Math.min(W * 0.16, uLen * 1.15));
+      const margin = 10;
+      const clearance = (sx, sy, ex, ey) => {
+        let best = Infinity;
+        for (let t = 0; t <= 6; t++) {
+          const x = sx + (ex - sx) * t / 6;
+          const y = sy + (ey - sy) * t / 6;
+          for (const p of obstacles || []) {
+            const d = Math.hypot(Number(p[0]) * W - x, Number(p[1]) * H - y);
+            if (d < best) best = d;
+          }
+        }
+        return best;
+      };
+      let chosen = null;
+      for (const side of [1, -1]) {
+        const sx = p0.x + nx * off * side;
+        const sy = p0.y + ny * off * side;
+        const ex = sx + ux * guideLen;
+        const ey = sy + uy * guideLen;
+        const inside = sx >= margin && sy >= margin && ex <= W - margin && ey <= H - margin;
+        const score = (inside ? 100000 : 0) + clearance(sx, sy, ex, ey);
+        if (!chosen || score > chosen.score) chosen = { sx, sy, ex, ey, score };
+      }
+      if (!chosen) return '';
+      const { sx, sy, ex, ey } = chosen;
+      // 空心箭头（两条短线组成的 V 形），与轨迹线脱开
+      const size = Math.max(8, W * 0.022);
+      const a1x = ex - ux * size + nx * size * 0.55;
+      const a1y = ey - uy * size + ny * size * 0.55;
+      const a2x = ex - ux * size - nx * size * 0.55;
+      const a2y = ey - uy * size - ny * size * 0.55;
+      const f = (v) => v.toFixed(2);
+      return `<g class="track-dir-guide" aria-label="轨迹起始方向">` +
+        `<line x1="${f(sx)}" y1="${f(sy)}" x2="${f(ex)}" y2="${f(ey)}" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="7 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` +
+        `<path d="M ${f(a1x)} ${f(a1y)} L ${f(ex)} ${f(ey)} L ${f(a2x)} ${f(a2y)}" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` +
+        `</g>`;
     }
 
     /**
@@ -830,8 +874,6 @@ function initAlerts() {
 
       const W = Number(a.media_width) || 640;
       const H = Number(a.media_height) || 512;
-      const arrowSize = Math.max(9, W * 0.02);
-      const arrowCurrent = Math.max(9, W * 0.019);
       const parts = [];
       parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#eef3f8"/>`);
       parts.push(`<rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" fill="none" stroke="rgba(100,116,139,.45)" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
@@ -859,22 +901,8 @@ function initAlerts() {
             parts.push(`<path d="${svgPathD(pre, W, H)}" fill="none" stroke="rgba(239,68,68,.18)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
             parts.push(`<path d="${svgPathD(pre, W, H)}" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
           }
-          // 每条轨迹最多一个箭头：只给当前报警轨迹；优先放在整条轨迹末端。
-          if (pts.length > pre.length) {
-            parts.push(svgArrowAt(pts, pts.length - 1, W, H, '#ef4444', arrowCurrent * 1.15));
-          } else if (pre.length >= 2) {
-            // 轨迹恰好结束在报警帧：箭头放在报警点前方，避免被圆点遮住
-            const a1 = pre[pre.length - 2];
-            const a2 = pre[pre.length - 1];
-            const ax1 = Number(a1[0]) * W, ay1 = Number(a1[1]) * H;
-            const ax2 = Number(a2[0]) * W, ay2 = Number(a2[1]) * H;
-            const tipx = ax1 + (ax2 - ax1) * 0.72;
-            const tipy = ay1 + (ay2 - ay1) * 0.72;
-            const ang = Math.atan2(ay2 - ay1, ax2 - ax1);
-            if (Math.hypot(ax2 - ax1, ay2 - ay1) > 0.5) {
-              parts.push(`<polygon points="${tipx.toFixed(2)},${tipy.toFixed(2)} ${(tipx - arrowCurrent * Math.cos(ang - 0.44)).toFixed(2)},${(tipy - arrowCurrent * Math.sin(ang - 0.44)).toFixed(2)} ${(tipx - arrowCurrent * Math.cos(ang + 0.44)).toFixed(2)},${(tipy - arrowCurrent * Math.sin(ang + 0.44)).toFixed(2)}" fill="#ef4444"/>`);
-            }
-          }
+          // 轨迹线上不再放箭头；在起点旁另起虚线+空心箭头，只在开头一小段显示。
+          parts.push(svgDirectionGuide(pts, W, H, all.flatMap((s) => s.points || [])));
         }
       }
 
