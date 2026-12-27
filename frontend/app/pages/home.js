@@ -888,10 +888,14 @@ function initAlerts() {
       const mx = pt ? Number(pt[0]) * W : (Array.isArray(a.bbox) ? ((Number(a.bbox[0]) + Number(a.bbox[2])) / 2) * W : null);
       const my = pt ? Number(pt[1]) * H : (Array.isArray(a.bbox) ? ((Number(a.bbox[1]) + Number(a.bbox[3])) / 2) * H : null);
       if (mx != null && my != null) {
-        const ring = Math.max(7, W * 0.027);
-        const dot = Math.max(3.5, W * 0.013);
-        parts.push(`<circle cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="${ring.toFixed(2)}" fill="#fff" stroke="#ef4444" stroke-width="2.2" vector-effect="non-scaling-stroke"/>`);
-        parts.push(`<circle cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="${dot.toFixed(2)}" fill="#ef4444"/>`);
+        // 小号定位图钉：针尖精确落在当前报警位置，替代之前偏大的白圈红点。
+        const pinW = Math.max(8, W * 0.034);
+        const pinH = Math.max(12, W * 0.05);
+        const pr = pinW / 2;
+        const pcy = my - pinH + pr;
+        const f = (v) => v.toFixed(2);
+        const pinD = `M ${f(mx)} ${f(my)} C ${f(mx - pr * 0.65)} ${f(my - pinH * 0.28)}, ${f(mx - pr)} ${f(pcy + pr * 0.6)}, ${f(mx - pr)} ${f(pcy)} A ${f(pr)} ${f(pr)} 0 1 1 ${f(mx + pr)} ${f(pcy)} C ${f(mx + pr)} ${f(pcy + pr * 0.6)}, ${f(mx + pr * 0.65)} ${f(my - pinH * 0.28)}, ${f(mx)} ${f(my)} Z`;
+        parts.push(`<g><title>当前报警位置</title><path d="${pinD}" fill="#ef4444" stroke="#fff" stroke-width="1.7" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="${f(mx)}" cy="${f(pcy)}" r="${f(pr * 0.38)}" fill="#fff"/></g>`);
       }
 
       return `<svg class="track-map" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="全部轨迹分布，当前轨迹 ${a.track_id}" style="aspect-ratio:${W} / ${H}" xmlns="http://www.w3.org/2000/svg">${parts.join('')}</svg>`;
