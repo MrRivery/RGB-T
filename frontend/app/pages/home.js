@@ -593,6 +593,12 @@ function initAlerts() {
               <span>全部 ${(a._tracks && a._tracks.length) || 1} 条 · 当前轨迹 ${a.track_id}</span>
             </div>
             ${buildTrackMapSvg(a)}
+            <div class="thumb-track-legend">
+              <span><i class="leg-hollow"></i>起点</span>
+              <span><i class="leg-bead"></i>时间珠</span>
+              <span class="leg-arrow">→</span>
+              <span><i class="leg-lolli"></i>报警点</span>
+            </div>
           </div>` : ''}
           <div class="info">
             <div class="t1">
@@ -882,7 +888,7 @@ function initAlerts() {
       for (const s of all) {
         if (s === cur || !s.points || s.points.length < 2) continue;
         const color = TRACK_PALETTE[(Number(s.track_id) - 1 + TRACK_PALETTE.length) % TRACK_PALETTE.length];
-        parts.push(`<path d="${svgPathD(s.points, W, H)}" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.95" vector-effect="non-scaling-stroke"/>`);
+        parts.push(`<path d="${svgPathD(s.points, W, H)}" fill="none" stroke="${color}" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" opacity="0.82" vector-effect="non-scaling-stroke"/>`);
       }
 
       // 2) 当前报警轨迹：整条淡红 + 告警帧之前实红；红色柔光只做低透明度宽描边，不模糊
@@ -890,7 +896,7 @@ function initAlerts() {
         const pts = cur.points || [];
         const frames = cur.frames || [];
         if (pts.length >= 2) {
-          parts.push(`<path d="${svgPathD(pts, W, H)}" fill="none" stroke="rgba(239,68,68,.45)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
+          parts.push(`<path d="${svgPathD(pts, W, H)}" fill="none" stroke="rgba(239,68,68,.25)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
           let upto = pts.length - 1;
           if (frames.length) {
             upto = frames.findIndex((f) => f >= a.frame_index);
@@ -898,11 +904,18 @@ function initAlerts() {
           }
           const pre = pts.slice(0, upto + 1);
           if (pre.length >= 2) {
-            parts.push(`<path d="${svgPathD(pre, W, H)}" fill="none" stroke="rgba(239,68,68,.18)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
             parts.push(`<path d="${svgPathD(pre, W, H)}" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
+            // B+C：起点空心圆 + 沿当前轨迹最多 3~4 个时间珠；卡片内不再画箭头或虚线。
+            const sp = pre[0];
+            parts.push(`<circle cx="${(Number(sp[0]) * W).toFixed(2)}" cy="${(Number(sp[1]) * H).toFixed(2)}" r="${Math.max(7, W * 0.012).toFixed(2)}" fill="#fff" stroke="#ef4444" stroke-width="1.8" vector-effect="non-scaling-stroke"/>`);
+            const step = Math.max(1, Math.ceil((pts.length - 1) / 4));
+            for (let bi = step; bi < pts.length - 1; bi += step) {
+              const bp = pts[bi];
+              const t = bi / Math.max(1, pts.length - 1);
+              const strong = bi <= upto;
+              parts.push(`<circle cx="${(Number(bp[0]) * W).toFixed(2)}" cy="${(Number(bp[1]) * H).toFixed(2)}" r="${Math.max(5.5, W * (0.0085 + 0.0035 * t)).toFixed(2)}" fill="#ef4444" fill-opacity="${strong ? '.95' : '.55'}" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`);
+            }
           }
-          // 轨迹线上不再放箭头；在起点旁另起虚线+空心箭头，只在开头一小段显示。
-          parts.push(svgDirectionGuide(pts, W, H, all.flatMap((s) => s.points || [])));
         }
       }
 
@@ -916,14 +929,19 @@ function initAlerts() {
       const mx = pt ? Number(pt[0]) * W : (Array.isArray(a.bbox) ? ((Number(a.bbox[0]) + Number(a.bbox[2])) / 2) * W : null);
       const my = pt ? Number(pt[1]) * H : (Array.isArray(a.bbox) ? ((Number(a.bbox[1]) + Number(a.bbox[3])) / 2) * H : null);
       if (mx != null && my != null) {
-        // 小号定位图钉：针尖精确落在当前报警位置，替代之前偏大的白圈红点。
-        const pinW = Math.max(8, W * 0.034);
-        const pinH = Math.max(12, W * 0.05);
-        const pr = pinW / 2;
-        const pcy = my - pinH + pr;
+        // 小号“棒棒糖”位置标记：半透明圆头 + 细杆 + 精确落点；不再用图钉。
+        // 头部略向右上方偏移，避免和起点/时间珠挤在一起；半透明让下面轨迹可见。
+        const headR = Math.max(6, W * 0.015);
+        const stem = Math.max(9, W * 0.026);
+        const hx = mx + Math.max(8, W * 0.022);
+        const hy = my - stem - headR;
         const f = (v) => v.toFixed(2);
-        const pinD = `M ${f(mx)} ${f(my)} C ${f(mx - pr * 0.65)} ${f(my - pinH * 0.28)}, ${f(mx - pr)} ${f(pcy + pr * 0.6)}, ${f(mx - pr)} ${f(pcy)} A ${f(pr)} ${f(pr)} 0 1 1 ${f(mx + pr)} ${f(pcy)} C ${f(mx + pr)} ${f(pcy + pr * 0.6)}, ${f(mx + pr * 0.65)} ${f(my - pinH * 0.28)}, ${f(mx)} ${f(my)} Z`;
-        parts.push(`<g><title>当前报警位置</title><path d="${pinD}" fill="#ef4444" stroke="#fff" stroke-width="1.7" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="${f(mx)}" cy="${f(pcy)}" r="${f(pr * 0.38)}" fill="#fff"/></g>`);
+        parts.push(`<g><title>当前报警位置</title>` +
+          `<line x1="${f(mx)}" y1="${f(my)}" x2="${f(hx)}" y2="${f(hy + headR * 0.72)}" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round" opacity=".88" vector-effect="non-scaling-stroke"/>` +
+          `<circle cx="${f(hx)}" cy="${f(hy)}" r="${f(headR)}" fill="#ef4444" fill-opacity=".58" stroke="#fff" stroke-opacity=".86" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` +
+          `<circle cx="${f(hx)}" cy="${f(hy)}" r="${f(headR * 0.36)}" fill="#fff" fill-opacity=".9"/>` +
+          `<circle cx="${f(mx)}" cy="${f(my)}" r="${f(Math.max(1.8, W * 0.005))}" fill="#ef4444"/>` +
+          `</g>`);
       }
 
       return `<svg class="track-map" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="全部轨迹分布，当前轨迹 ${a.track_id}" style="aspect-ratio:${W} / ${H}" xmlns="http://www.w3.org/2000/svg">${parts.join('')}</svg>`;

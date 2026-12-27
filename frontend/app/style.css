@@ -418,6 +418,51 @@ table.grid td.mono { font-family: ui-monospace, Consolas, monospace; color: #495
   background: rgba(15, 23, 42, .045);
   overflow: hidden;
 }
+.thumb-card .thumb-track-legend {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+  padding: 0 1px;
+  font-size: 10.5px;
+  color: #64748b;
+  line-height: 1.4;
+}
+.thumb-card .thumb-track-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.thumb-card .thumb-track-legend i {
+  display: inline-block;
+  flex: 0 0 auto;
+}
+.thumb-card .thumb-track-legend .leg-hollow {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid #ef4444;
+  background: #fff;
+}
+.thumb-card .thumb-track-legend .leg-bead {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 1px #fff;
+}
+.thumb-card .thumb-track-legend .leg-arrow {
+  color: #ef4444;
+  font-weight: 700;
+}
+.thumb-card .thumb-track-legend .leg-lolli {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, .64);
+  border: 1.5px solid #ef4444;
+}
 #btnPrevFrame, #btnNextFrame {
   touch-action: none;
   user-select: none;
