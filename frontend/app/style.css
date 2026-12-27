@@ -244,7 +244,7 @@ table.grid td.mono { font-family: ui-monospace, Consolas, monospace; color: #495
 .basic-sub { font-size: 10.5px; color: #94a3b8; }
 .basic-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 9px;
 }
 .bstat {
@@ -306,6 +306,47 @@ table.grid td.mono { font-family: ui-monospace, Consolas, monospace; color: #495
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.bstat-time {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 7px 11px;
+}
+.btime-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 30px;
+}
+.btime-k {
+  color: #64748b;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btime-v {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+.btime-v b {
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.btime-v span {
+  color: #94a3b8;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.btime-sep { height: 1px; background: #e8eef5; margin: 2px 0; }
 .progress-track {
   height: 4px;
   border-radius: 99px;

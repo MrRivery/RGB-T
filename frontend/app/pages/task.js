@@ -430,15 +430,16 @@
           <div class="bstat-v"><b id="kvFrames">${basicProcessed}</b><span class="bstat-unit" id="kvFramesTotal">/ ${basicTotal || '—'} 帧</span></div>
           <div class="progress-track"><div class="progress-fill" id="kvProgressFill" style="width:${basicPct.toFixed(1)}%"></div></div>
         </div>
-        <div class="bstat">
-          <div class="bstat-k"><span>端到端</span></div>
-          <div class="bstat-v"><b id="kvElapsed">${fmtMetricTime(task.elapsed_ms)}</b></div>
-          <div class="bstat-note" id="kvElapsedRaw">${task.elapsed_ms != null ? Math.round(Number(task.elapsed_ms)) + ' ms' : '—'}</div>
-        </div>
-        <div class="bstat">
-          <div class="bstat-k"><span>推理累计</span></div>
-          <div class="bstat-v"><b id="kvInfer">${fmtMetricTime(task.inference_ms_total)}</b></div>
-          <div class="bstat-note" id="kvInferRaw">${task.inference_ms_total != null ? Math.round(Number(task.inference_ms_total)) + ' ms' : '—'}</div>
+        <div class="bstat bstat-time">
+          <div class="btime-row">
+            <span class="btime-k">端到端</span>
+            <span class="btime-v"><b id="kvElapsed">${fmtMetricTime(task.elapsed_ms)}</b><span id="kvElapsedRaw">${task.elapsed_ms != null ? Math.round(Number(task.elapsed_ms)) + ' ms' : '—'}</span></span>
+          </div>
+          <div class="btime-sep"></div>
+          <div class="btime-row">
+            <span class="btime-k">推理累计</span>
+            <span class="btime-v"><b id="kvInfer">${fmtMetricTime(task.inference_ms_total)}</b><span id="kvInferRaw">${task.inference_ms_total != null ? Math.round(Number(task.inference_ms_total)) + ' ms' : '—'}</span></span>
+          </div>
         </div>
         <div class="bstat">
           <div class="bstat-k"><span>平均推理</span></div>
