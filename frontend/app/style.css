@@ -332,6 +332,12 @@ table.grid td.mono { font-family: ui-monospace, Consolas, monospace; color: #495
   overflow: hidden;
 }
 .thumb-card .thumb img { width: 100%; height: 100%; object-fit: contain; }
+.thumb-card .thumb canvas.thumb-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 .thumb-card .thumb .ph { color: #556; font-size: 12px; }
 .thumb-card .info { padding: 9px 11px 11px; }
 .thumb-card .info .t1 {

@@ -22,6 +22,10 @@
     detailBox.innerHTML = '<div class="card"><div class="empty">缺少任务 ID。</div></div>';
     return;
   }
+  const initialFrameParam = queryParam('frame');
+  const initialFrame = (
+    initialFrameParam != null && initialFrameParam !== '' && /^\d+$/.test(initialFrameParam)
+  ) ? Number(initialFrameParam) : null;
 
   let task, frames, boxesByFrame, regionList;
   // 处理中实时状态：renderFrameBoxes 也要读它（角标前缀），所以提前声明
@@ -640,6 +644,26 @@
     updateProgress();
     updateOverlay();
 
+    // 从报警卡片进入时，停在对应报警帧，不自动播放。
+    if (initialFrame != null) {
+      const tf = frames.find((f) => f.frame_index === initialFrame);
+      if (tf) {
+        const targetMs = tf.frame_ts_ms != null
+          ? Number(tf.frame_ts_ms)
+          : (initialFrame / (Number(media.fps) || 25)) * 1000;
+        const maxMs = (vid.duration ? vid.duration * 1000 : durationMs) || targetMs;
+        LIVE.waiting = false;
+        vid.pause();
+        vid.currentTime = Math.max(0, Math.min(targetMs, maxMs)) / 1000;
+        currentFrame = initialFrame;
+        updateProgress();
+        updateOverlay(true);
+        if (badge) badge.textContent = `已定位到报警帧 ${initialFrame}`;
+        btnPlay.textContent = '播放';
+        return;
+      }
+    }
+
     // ---- 自动播放 ----
     // 浏览器策略：静音才允许自动播放（本项目的视频没有音轨，静音无感）
     vid.muted = true;
@@ -667,7 +691,7 @@
   vid.addEventListener('play', syncPlayBtn);
   vid.addEventListener('pause', syncPlayBtn);
   vid.addEventListener('ended', syncPlayBtn);
-  vid.addEventListener('seeked', updateOverlay);
+  vid.addEventListener('seeked', () => { updateOverlay(); updateProgress(); syncPlayBtn(); });
 
   // 播放守卫：用 requestAnimationFrame 同时做两件事：
   // 1) 检查 "已处理边界"（不能只靠 timeupdate，它只有 ~4Hz）；

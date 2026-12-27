@@ -37,6 +37,13 @@ class AlertOut(BaseModel):
     # 缩略图地址：后端生成，前端拿去带 token 取图
     snapshot_url: str | None = None
     media_name: str | None = None
+    # 缩略图叠加信息：预警区域 + 触发该告警的检测框（均为归一化坐标）
+    region_name: str | None = None
+    region_shape_type: str | None = None
+    region_points: list[list[float]] | None = None
+    bbox: list[float] | None = None
+    bbox_score: float | None = None
+    bbox_class: str | None = None
 
 
 class AlertConfirmOut(BaseModel):

@@ -491,11 +491,12 @@ function initAlerts() {
           return;
         }
         box.innerHTML = `<div class="gallery">${page.items.map(cardHtml).join('')}</div>`;
+        const alertById = new Map(page.items.map((a) => [a.id, a]));
 
         $$('.thumb-card', box).forEach((card) => {
           card.onclick = (e) => {
             if (e.target.closest('[data-confirm]')) return;
-            location.href = `task.html?id=${card.dataset.task}`;
+            location.href = `task.html?id=${card.dataset.task}&frame=${card.dataset.frame}`;
           };
         });
 
@@ -519,7 +520,17 @@ function initAlerts() {
           if (!src) { el.innerHTML = '<span class="ph">无截图</span>'; return; }
           try {
             const url = await blobUrl(src);
-            el.innerHTML = `<img alt="报警帧" src="${url}" />`;
+            const img = await new Promise((resolve, reject) => {
+              const im = new Image();
+              im.onload = () => resolve(im);
+              im.onerror = () => reject(new Error('图片解码失败'));
+              im.src = url;
+            });
+            const card = el.closest('.thumb-card');
+            const alert = alertById.get(Number(card && card.dataset.alert));
+            el.innerHTML = `<canvas class="thumb-canvas" aria-label="报警帧（含警戒区域与检测框）"></canvas>`;
+            const cv = el.querySelector('canvas');
+            drawAlertThumb(cv, img, alert);
           } catch {
             el.innerHTML = '<span class="ph">截图加载失败</span>';
           }
@@ -531,7 +542,7 @@ function initAlerts() {
 
     function cardHtml(a) {
       return `
-        <div class="thumb-card" data-task="${a.task_id}" data-frame="${a.frame_index}">
+        <div class="thumb-card" data-task="${a.task_id}" data-frame="${a.frame_index}" data-alert="${a.id}">
           <div class="thumb" data-src="${a.snapshot_url || ''}">
             <span class="ph">加载缩略图…</span>
           </div>
@@ -555,6 +566,79 @@ function initAlerts() {
             </div>
           </div>
         </div>`;
+    }
+
+    /** 在缩略图画上警戒区域和触发该告警的检测框（全部使用归一化坐标）。 */
+    function drawAlertThumb(cv, img, a) {
+      if (!cv || !img) return;
+      const W = img.naturalWidth || 640;
+      const H = img.naturalHeight || 512;
+      cv.width = W;
+      cv.height = H;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0, W, H);
+
+      // 警戒区域：rect 的 points 也是 4 个角，统一按多边形画。
+      const pts = a && a.region_points;
+      if (Array.isArray(pts) && pts.length >= 3) {
+        ctx.save();
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          const x = Number(p[0]) * W;
+          const y = Number(p[1]) * H;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255, 170, 0, 0.16)';
+        ctx.fill();
+        ctx.strokeStyle = '#ffb020';
+        ctx.lineWidth = Math.max(3, Math.round(W / 180));
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        if (a.region_name) {
+          const fs = Math.max(13, Math.round(W / 38));
+          ctx.font = `700 ${fs}px MapleMono, ui-monospace, monospace`;
+          ctx.textBaseline = 'top';
+          const label = String(a.region_name);
+          const tw = ctx.measureText(label).width;
+          const lx = Math.max(0, Math.min(W - tw - 8, Number(pts[0][0]) * W));
+          const ly = Math.max(0, Math.min(H - fs - 8, Number(pts[0][1]) * H));
+          ctx.fillStyle = 'rgba(180, 100, 0, 0.90)';
+          ctx.fillRect(lx, ly, tw + 8, fs + 6);
+          ctx.fillStyle = '#fff';
+          ctx.fillText(label, lx + 4, ly + 3);
+        }
+        ctx.restore();
+      }
+
+      // 无人机识别框：用告警触发检测，若后端未提供则跳过。
+      const b = a && a.bbox;
+      if (Array.isArray(b) && b.length === 4) {
+        const x = Math.max(0, Number(b[0]) * W);
+        const y = Math.max(0, Number(b[1]) * H);
+        const x2 = Math.min(W, Number(b[2]) * W);
+        const y2 = Math.min(H, Number(b[3]) * H);
+        const bw = Math.max(1, x2 - x);
+        const bh = Math.max(1, y2 - y);
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 45, 45, 0.12)';
+        ctx.fillRect(x, y, bw, bh);
+        ctx.strokeStyle = '#ff3b30';
+        ctx.lineWidth = Math.max(3, Math.round(W / 160));
+        ctx.strokeRect(x, y, bw, bh);
+        const fs = Math.max(13, Math.round(W / 38));
+        const label = a.bbox_score != null ? Number(a.bbox_score).toFixed(2) : '目标';
+        ctx.font = `700 ${fs}px MapleMono, ui-monospace, monospace`;
+        ctx.textBaseline = 'top';
+        const tw = ctx.measureText(label).width;
+        const lx = Math.max(0, Math.min(W - tw - 8, x));
+        const ly = Math.max(0, y - fs - 8);
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.94)';
+        ctx.fillRect(lx, ly, tw + 8, fs + 6);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(label, lx + 4, ly + 3);
+        ctx.restore();
+      }
     }
 
     $('#refreshAlerts').onclick = load;
