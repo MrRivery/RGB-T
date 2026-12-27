@@ -1,0 +1,184 @@
+channels (128, 256, 512)
+train 2032 batches 127 img_size (960, 544)
+trainable params 6158841
+ep1 0/127 loss=42.649 3.73s/it
+ep1 20/127 loss=43.453 0.41s/it
+ep1 40/127 loss=43.707 0.35s/it
+ep1 60/127 loss=41.854 0.33s/it
+ep1 80/127 loss=42.790 0.32s/it
+ep1 100/127 loss=42.152 0.31s/it
+ep1 120/127 loss=42.103 0.31s/it
+EPOCH 1 done loss=42.6120 time=0.7min total=0.7min
+saved runs/oafa_uavcb_e20/ep1.pt
+ep2 0/127 loss=41.251 1.14s/it
+ep2 20/127 loss=42.548 0.32s/it
+ep2 40/127 loss=41.558 0.31s/it
+ep2 60/127 loss=41.857 0.31s/it
+ep2 80/127 loss=40.721 0.31s/it
+ep2 100/127 loss=40.884 0.31s/it
+ep2 120/127 loss=41.543 0.32s/it
+EPOCH 2 done loss=41.4650 time=0.7min total=1.3min
+saved runs/oafa_uavcb_e20/ep2.pt
+ep3 0/127 loss=41.146 1.24s/it
+ep3 20/127 loss=40.747 0.35s/it
+ep3 40/127 loss=40.552 0.29s/it
+ep3 60/127 loss=41.911 0.28s/it
+ep3 80/127 loss=41.431 0.28s/it
+ep3 100/127 loss=41.275 0.27s/it
+ep3 120/127 loss=41.348 0.26s/it
+EPOCH 3 done loss=41.2643 time=0.6min total=1.9min
+saved runs/oafa_uavcb_e20/ep3.pt
+ep4 0/127 loss=42.573 0.92s/it
+ep4 20/127 loss=40.284 0.27s/it
+ep4 40/127 loss=41.147 0.26s/it
+ep4 60/127 loss=42.759 0.25s/it
+ep4 80/127 loss=40.250 0.25s/it
+ep4 100/127 loss=40.771 0.25s/it
+ep4 120/127 loss=39.541 0.26s/it
+EPOCH 4 done loss=40.7716 time=0.5min total=2.5min
+saved runs/oafa_uavcb_e20/ep4.pt
+ep5 0/127 loss=36.972 1.18s/it
+ep5 20/127 loss=40.109 0.31s/it
+ep5 40/127 loss=39.946 0.28s/it
+ep5 60/127 loss=39.724 0.26s/it
+ep5 80/127 loss=39.645 0.26s/it
+ep5 100/127 loss=40.666 0.26s/it
+ep5 120/127 loss=40.338 0.25s/it
+EPOCH 5 done loss=40.2141 time=0.5min total=3.0min
+saved runs/oafa_uavcb_e20/ep5.pt
+ep6 0/127 loss=43.210 0.88s/it
+ep6 20/127 loss=37.558 0.31s/it
+ep6 40/127 loss=39.107 0.30s/it
+ep6 60/127 loss=41.088 0.29s/it
+ep6 80/127 loss=40.884 0.27s/it
+ep6 100/127 loss=40.036 0.27s/it
+ep6 120/127 loss=40.145 0.26s/it
+EPOCH 6 done loss=39.8537 time=0.6min total=3.6min
+saved runs/oafa_uavcb_e20/ep6.pt
+ep7 0/127 loss=42.837 1.05s/it
+ep7 20/127 loss=38.467 0.26s/it
+ep7 40/127 loss=39.327 0.26s/it
+ep7 60/127 loss=39.065 0.26s/it
+ep7 80/127 loss=38.909 0.25s/it
+ep7 100/127 loss=39.897 0.25s/it
+ep7 120/127 loss=39.916 0.25s/it
+EPOCH 7 done loss=39.4056 time=0.5min total=4.1min
+saved runs/oafa_uavcb_e20/ep7.pt
+ep8 0/127 loss=35.769 1.09s/it
+ep8 20/127 loss=39.185 0.27s/it
+ep8 40/127 loss=38.821 0.26s/it
+ep8 60/127 loss=38.590 0.25s/it
+ep8 80/127 loss=37.513 0.26s/it
+ep8 100/127 loss=38.860 0.27s/it
+ep8 120/127 loss=40.781 0.26s/it
+EPOCH 8 done loss=38.8932 time=0.6min total=4.7min
+saved runs/oafa_uavcb_e20/ep8.pt
+ep9 0/127 loss=37.602 1.25s/it
+ep9 20/127 loss=39.599 0.31s/it
+ep9 40/127 loss=39.462 0.29s/it
+ep9 60/127 loss=38.290 0.28s/it
+ep9 80/127 loss=37.396 0.28s/it
+ep9 100/127 loss=39.089 0.27s/it
+ep9 120/127 loss=37.406 0.27s/it
+EPOCH 9 done loss=38.5378 time=0.6min total=5.2min
+saved runs/oafa_uavcb_e20/ep9.pt
+ep10 0/127 loss=35.342 0.96s/it
+ep10 20/127 loss=37.154 0.31s/it
+ep10 40/127 loss=37.424 0.29s/it
+ep10 60/127 loss=38.382 0.28s/it
+ep10 80/127 loss=38.056 0.28s/it
+ep10 100/127 loss=38.536 0.27s/it
+ep10 120/127 loss=37.191 0.26s/it
+EPOCH 10 done loss=37.8864 time=0.6min total=5.8min
+saved runs/oafa_uavcb_e20/ep10.pt
+ep11 0/127 loss=38.758 0.82s/it
+ep11 20/127 loss=36.715 0.29s/it
+ep11 40/127 loss=36.329 0.27s/it
+ep11 60/127 loss=37.699 0.26s/it
+ep11 80/127 loss=37.907 0.26s/it
+ep11 100/127 loss=36.749 0.25s/it
+ep11 120/127 loss=38.006 0.25s/it
+EPOCH 11 done loss=37.4052 time=0.5min total=6.3min
+saved runs/oafa_uavcb_e20/ep11.pt
+ep12 0/127 loss=39.257 1.77s/it
+ep12 20/127 loss=36.300 0.36s/it
+ep12 40/127 loss=36.869 0.35s/it
+ep12 60/127 loss=37.351 0.35s/it
+ep12 80/127 loss=37.455 0.35s/it
+ep12 100/127 loss=37.945 0.34s/it
+ep12 120/127 loss=37.196 0.33s/it
+EPOCH 12 done loss=37.1719 time=0.7min total=7.1min
+saved runs/oafa_uavcb_e20/ep12.pt
+ep13 0/127 loss=32.590 0.94s/it
+ep13 20/127 loss=36.096 0.26s/it
+ep13 40/127 loss=36.915 0.24s/it
+ep13 60/127 loss=36.815 0.23s/it
+ep13 80/127 loss=37.487 0.25s/it
+ep13 100/127 loss=36.059 0.25s/it
+ep13 120/127 loss=36.992 0.25s/it
+EPOCH 13 done loss=36.7821 time=0.5min total=7.6min
+saved runs/oafa_uavcb_e20/ep13.pt
+ep14 0/127 loss=34.681 1.08s/it
+ep14 20/127 loss=35.658 0.36s/it
+ep14 40/127 loss=36.066 0.33s/it
+ep14 60/127 loss=36.988 0.30s/it
+ep14 80/127 loss=35.236 0.29s/it
+ep14 100/127 loss=36.480 0.28s/it
+ep14 120/127 loss=36.080 0.28s/it
+EPOCH 14 done loss=36.1110 time=0.6min total=8.2min
+saved runs/oafa_uavcb_e20/ep14.pt
+ep15 0/127 loss=30.508 1.41s/it
+ep15 20/127 loss=35.559 0.32s/it
+ep15 40/127 loss=35.119 0.29s/it
+ep15 60/127 loss=35.721 0.28s/it
+ep15 80/127 loss=35.539 0.27s/it
+ep15 100/127 loss=36.713 0.27s/it
+ep15 120/127 loss=34.599 0.26s/it
+EPOCH 15 done loss=35.5757 time=0.5min total=8.7min
+saved runs/oafa_uavcb_e20/ep15.pt
+ep16 0/127 loss=34.600 1.14s/it
+ep16 20/127 loss=34.475 0.33s/it
+ep16 40/127 loss=35.131 0.30s/it
+ep16 60/127 loss=34.402 0.28s/it
+ep16 80/127 loss=35.081 0.27s/it
+ep16 100/127 loss=35.173 0.26s/it
+ep16 120/127 loss=35.035 0.26s/it
+EPOCH 16 done loss=35.0115 time=0.5min total=9.3min
+saved runs/oafa_uavcb_e20/ep16.pt
+ep17 0/127 loss=38.105 1.15s/it
+ep17 20/127 loss=34.306 0.38s/it
+ep17 40/127 loss=33.998 0.33s/it
+ep17 60/127 loss=35.219 0.31s/it
+ep17 80/127 loss=34.127 0.29s/it
+ep17 100/127 loss=35.303 0.28s/it
+ep17 120/127 loss=34.735 0.27s/it
+EPOCH 17 done loss=34.6560 time=0.6min total=9.9min
+saved runs/oafa_uavcb_e20/ep17.pt
+ep18 0/127 loss=34.992 1.20s/it
+ep18 20/127 loss=34.091 0.36s/it
+ep18 40/127 loss=34.176 0.34s/it
+ep18 60/127 loss=32.962 0.35s/it
+ep18 80/127 loss=33.445 0.35s/it
+ep18 100/127 loss=34.940 0.35s/it
+ep18 120/127 loss=35.634 0.35s/it
+EPOCH 18 done loss=34.1866 time=0.7min total=10.6min
+saved runs/oafa_uavcb_e20/ep18.pt
+ep19 0/127 loss=36.901 1.03s/it
+ep19 20/127 loss=33.964 0.30s/it
+ep19 40/127 loss=33.416 0.26s/it
+ep19 60/127 loss=33.470 0.25s/it
+ep19 80/127 loss=33.402 0.25s/it
+ep19 100/127 loss=33.542 0.25s/it
+ep19 120/127 loss=33.848 0.24s/it
+EPOCH 19 done loss=33.6036 time=0.5min total=11.1min
+saved runs/oafa_uavcb_e20/ep19.pt
+ep20 0/127 loss=32.371 1.16s/it
+ep20 20/127 loss=33.385 0.28s/it
+ep20 40/127 loss=33.442 0.26s/it
+ep20 60/127 loss=33.034 0.26s/it
+ep20 80/127 loss=33.555 0.25s/it
+ep20 100/127 loss=33.161 0.25s/it
+ep20 120/127 loss=33.170 0.25s/it
+EPOCH 20 done loss=33.2878 time=0.5min total=11.7min
+saved runs/oafa_uavcb_e20/ep20.pt
+DONE 700.135231256485
