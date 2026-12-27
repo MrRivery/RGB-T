@@ -1,7 +1,7 @@
-# 前端问题修复记录（2026-12-27 · 最终归并版）
+﻿# 前端问题修复记录（2026-12-27 · 最终归并版）
 
 - 分支：`feature/predictive-roi-tracking`
-- 前端缓存版本：`v=20261227k`（修改静态资源后需 `Ctrl+F5`）
+- 前端缓存版本：`v=20261227l`（修改静态资源后需 `Ctrl+F5`）
 - 本地服务：Web `http://127.0.0.1:17880`，API `http://127.0.0.1:17800`
 - 环境：本机 RTX 4050 + Docker
 
@@ -323,20 +323,71 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 
 ---
 
-## 7. 最终文件与接口状态
+## 7. 视频页“采样帧与判定依据”改为可读面板
 
-### 7.1 前端文件
+**原现象**
+任务详情页展开“查看选择依据（采样帧统计 / 阈值）”后，直接显示 `decision_evidence` 的原始 JSON，字段多、层级深、可读性极差。
+
+**最终实现**
+- 不再用 `<pre>` 输出 JSON；改为结构化、中文化的展开面板：
+  - 顶部：自动判定结果（模式胶囊）+ 摘要 chips：
+    - 采样帧数；
+    - RGB / IR 是否可用；
+    - IR 质量是否可用；
+  - 模式选择原因摘要；
+  - **采样帧统计**表：
+    - RGB / IR 的亮度、对比度、清晰度（中位数）；
+  - **阈值判定**卡片：
+    - 低照度、低对比、低清晰；
+    - IR 对比度不足、IR 清晰度不足；
+    - 每项显示实际值 vs 阈值，以及“正常 / 触发”徽标；
+  - **分段评估**列表：
+    - 每段摘要行：段号、当前模式 → 候选模式、最高分/平均分、是否切换；
+    - 点击每段展开：帧数、有框帧、基准候选、待确认、置信阈值、最短保持、IR 可用、RGB/IR 统计等；
+  - 如有 `confidence_feedback`，显示前 N 帧置信度反馈（帧数、平均/最高分、阈值、是否切换、说明）；
+  - 未知字段用“其他依据字段”折叠区展示；无法解析时保留原文 fallback；
+  - 图片任务同样适用（证据字段存在时）。
+- 数据来源仍为 `task.decision_evidence`，**没有改后端接口/模型**。
+- 涉及文件：
+  - `frontend/app/pages/task.js`
+  - `frontend/app/style.css`
+  - HTML 静态资源统一 `v=20261227l`
+
+**验证**
+任务 205（视频）展开“查看采样帧与判定依据”：
+
+```text
+摘要：采样 5 帧 · 10 段评估 · 双模态协同
+自动判定：双模态协同；RGB 可用 / IR 可用 / IR 质量可用
+采样统计：RGB 亮度 124.0 对比度 27.9 清晰度 9.8；
+          IR  亮度 98.8 对比度 43.1 清晰度 17.2
+阈值：低清晰触发（RGB 清晰度 10 < 100）；其余正常
+分段：10 段可展开；展开第 1 段显示帧数、候选/当前、阈值、RGB/IR 统计
+不再是 JSON 文本
+```
+
+**关键提交**
+
+```text
+`d630439 feat(task): render sampling evidence as structured readable panel`
+```
+
+---
+
+## 8. 最终文件与接口状态
+
+### 8.1 前端文件
 
 | 文件 | 最终职责 |
 |---|---|
-| `frontend/app/pages/task.js` | 原地收尾、长按步进、进度条/侧边滑块 seek preview、任务轨迹叠加、轨迹切段 |
+| `frontend/app/pages/task.js` | 原地收尾、长按步进、进度条/侧边滑块 seek preview、任务轨迹叠加、轨迹切段、采样帧依据面板 |
 | `frontend/app/pages/home.js` | 报警缩略图区域/框/放大窗、报警卡片轨迹 SVG 地图、图钉与虚化、轨迹小图数据 |
 | `frontend/app/style.css` | seek preview 浮层、轨迹图、图例、长按态、报警卡片轨迹区域 |
 | `frontend/app/assets/round-pushpin.svg` | Twemoji 圆头图钉素材（细脚针头） |
 | `frontend/app/assets/round-pushpin.LICENSE.txt` | Twemoji 素材 CC-BY 4.0 许可说明 |
-| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227k` |
+| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227l` |
 
-### 7.2 后端接口最终增量
+### 8.2 后端接口最终增量
 
 | 接口 | 字段 | 用途 |
 |---|---|---|
@@ -350,7 +401,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 本次前端增强**没有改模型、没有加迁移、没有改已部署模型权重**；
 - 报警卡片全轨迹使用现有 detections 接口在前端重建，没有新增轨迹接口。
 
-### 7.3 最终验证用例
+### 8.3 最终验证用例
 
 | 用例 | 结果 |
 |---|---|
@@ -361,8 +412,9 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 | 进度条 56% / 报警帧滑块 55% | 00:06 帧 153 / 00:01 帧 32 带框预览 |
 | 任务页帧 153 轨迹 | 当前活动轨迹标签 `轨迹 1`，无 `#N`、无黑边 |
 | 报警卡片轨迹（任务 205） | 全部 11 条 + 当前轨迹 1、原视频几何、B+C、Twemoji 图钉、重合虚化 |
+| 视频页“采样帧与判定依据” | 结构化面板：采样统计/阈值判定/10 段评估；可展开分段；非 JSON |
 
-### 7.4 设计调研
+### 8.4 设计调研
 
 轨迹卡片方案调研与对比：
 
