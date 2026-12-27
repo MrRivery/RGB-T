@@ -1,7 +1,7 @@
 ﻿# 前端问题修复记录（2026-12-27 · 最终归并版）
 
 - 分支：`feature/predictive-roi-tracking`
-- 前端缓存版本：`v=20261227n`（修改静态资源后需 `Ctrl+F5`）
+- 前端缓存版本：`v=20261227o`（修改静态资源后需 `Ctrl+F5`）
 - 本地服务：Web `http://127.0.0.1:17880`，API `http://127.0.0.1:17800`
 - 环境：本机 RTX 4050 + Docker
 
@@ -415,22 +415,67 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 
 ---
 
-## 9. 最终文件与接口状态
+## 9. 任务页“基本信息”改为指标卡片 + 媒体参数条 + 判定区
 
-### 9.1 前端文件
+**原现象**
+“基本信息”把 8 个字段平铺成同权重的 `.kv` 网格，分辨率/帧率与端到端/推理耗时混在一起；处理指标不突出，模式和判定依据也缺少层级。
+
+**最终实现**
+- **处理概况**（4 个指标卡）：
+  - 处理帧数：大号 `273` + `/ 273 帧` + 百分比徽标 + 进度条；
+  - 端到端：智能单位（`8.995 s`，下方保留 `8995 ms`）；
+  - 推理累计：智能单位（`7.502 s`，下方保留 `7502 ms`）；
+  - 平均推理：`27.48 ms`（派生：推理累计 ÷ 处理帧数）。
+- **媒体参数**：分辨率、帧率、总帧数、总时长、抽帧步长收成一行紧凑元信息；
+- **判定区**：
+  - 模式选择标签（如 `auto → fusion`）+ 模式选择原因；
+  - 采样帧与判定依据的折叠面板保留，嵌在判定区内；
+- **实时更新**：
+  - `onLiveFrame` / 轮询时同步处理帧数、百分比和进度条；
+  - `finishLive` 收尾时统一更新端到端、推理累计、平均推理和最终帧数；
+  - 旧 `kvFrames / kvElapsed / kvInfer` id 继续保留，兼容原地收尾逻辑；
+- 涉及文件：
+  - `frontend/app/pages/task.js`
+  - `frontend/app/style.css`
+  - HTML 统一 `v=20261227o`
+
+**验证**
+任务 205 详情页：
+
+```text
+处理帧数 273 / 273 帧，100%，蓝色进度条满
+端到端 8.995 s（8995 ms）
+推理累计 7.502 s（7502 ms）
+平均推理 27.48 ms
+媒体参数一行：640×512 · 25.00 fps · 273 帧 · 11 秒 · 每 1 帧
+判定区：auto → fusion + 选择原因
+展开采样帧依据仍正常
+```
+
+**关键提交**
+
+```text
+`797ee27 feat(task): redesign basic info as metric cards and media parameter strip`
+```
+
+---
+
+## 10. 最终文件与接口状态
+
+### 10.1 前端文件
 
 | 文件 | 最终职责 |
 |---|---|
-| `frontend/app/pages/task.js` | 原地收尾、长按步进、进度条/侧边滑块 seek preview、任务轨迹叠加、轨迹切段、采样帧依据面板 |
+| `frontend/app/pages/task.js` | 原地收尾、长按步进、进度条/侧边滑块 seek preview、任务轨迹叠加、轨迹切段、采样帧依据面板、基本信息指标 |
 | `frontend/app/pages/home.js` | 报警缩略图区域/框/放大窗、报警卡片轨迹 SVG 地图、图钉与虚化、轨迹小图数据 |
 | `frontend/app/style.css` | seek preview 浮层、轨迹图、图例、长按态、报警卡片轨迹区域 |
 | `frontend/app/assets/round-pushpin.svg` | Twemoji 圆头图钉素材（细脚针头） |
 | `frontend/app/assets/round-pushpin.LICENSE.txt` | Twemoji 素材 CC-BY 4.0 许可说明 |
 | `frontend/app/assets/back-arrow-bold.svg` | Phosphor ArrowLeft Bold 返回按钮图标（MIT） |
 | `frontend/app/assets/back-arrow-bold.LICENSE.txt` | Phosphor 素材 MIT 许可说明 |
-| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227n` |
+| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227o` |
 
-### 9.2 后端接口最终增量
+### 10.2 后端接口最终增量
 
 | 接口 | 字段 | 用途 |
 |---|---|---|
@@ -444,7 +489,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 本次前端增强**没有改模型、没有加迁移、没有改已部署模型权重**；
 - 报警卡片全轨迹使用现有 detections 接口在前端重建，没有新增轨迹接口。
 
-### 9.3 最终验证用例
+### 10.3 最终验证用例
 
 | 用例 | 结果 |
 |---|---|
@@ -457,8 +502,9 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 | 报警卡片轨迹（任务 205） | 全部 11 条 + 当前轨迹 1、原视频几何、B+C、Twemoji 图钉、重合虚化 |
 | 视频页“采样帧与判定依据” | 结构化面板：采样统计/阈值判定/10 段评估；可展开分段；非 JSON |
 | 任务页“返回列表”按钮 | 02 方案：蓝色渐变胶囊 + Phosphor ArrowLeft Bold + 白色文字 |
+| 任务页“基本信息” | 4 指标卡 + 进度条 + 媒体参数行 + 判定区；处理中/收尾同步更新 |
 
-### 9.4 设计调研
+### 10.4 设计调研
 
 轨迹卡片方案调研与对比：
 
