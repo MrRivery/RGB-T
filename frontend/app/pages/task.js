@@ -26,6 +26,7 @@
   let task, frames, boxesByFrame, regionList;
   // 处理中实时状态：renderFrameBoxes 也要读它（角标前缀），所以提前声明
   const LIVE = { running: false, total: null, processed: 0, done: false, frontierMs: 0, waiting: false, wsOk: false, lastFrameAt: 0 };
+  let pollTimer = 0;
   try {
     task = await api(`/detect-tasks/${taskId}`);
     frames = await api(`/detect-tasks/${taskId}/frames`);
@@ -171,7 +172,7 @@
     <div class="detail-head">
       <a class="back" href="home.html#secTasks">← 返回列表</a>
       <h1>${esc(media.original_name || '检测任务 ' + task.id)}</h1>
-      ${statusTag(task.status)}
+      <span id="taskStatus">${statusTag(task.status)}</span>
       <span class="tag mut">${task.requested_mode}${task.actual_mode ? ' → ' + task.actual_mode : ''}</span>
       ${(task.status === 'pending' || task.status === 'running') ? '<button class="btn sm" id="btnCancel">取消任务</button>' : ''}
     </div>
@@ -184,9 +185,9 @@
         <div><span class="k">总帧数</span><span class="v">${media.total_frames ?? '—'}</span></div>
         <div><span class="k">总时长</span><span class="v">${media.duration_ms != null ? fmtDuration(media.duration_ms) : '—'}</span></div>
         <div><span class="k">抽帧步长</span><span class="v">每 ${stride} 帧</span></div>
-        <div><span class="k">处理帧数</span><span class="v">${task.frames_processed}</span></div>
-        <div><span class="k">端到端</span><span class="v">${task.elapsed_ms != null ? task.elapsed_ms + ' ms' : '—'}</span></div>
-        <div><span class="k">推理累计</span><span class="v">${task.inference_ms_total != null ? task.inference_ms_total + ' ms' : '—'}</span></div>
+        <div><span class="k">处理帧数</span><span class="v" id="kvFrames">${task.frames_processed}</span></div>
+        <div><span class="k">端到端</span><span class="v" id="kvElapsed">${task.elapsed_ms != null ? task.elapsed_ms + ' ms' : '—'}</span></div>
+        <div><span class="k">推理累计</span><span class="v" id="kvInfer">${task.inference_ms_total != null ? task.inference_ms_total + ' ms' : '—'}</span></div>
       </div>
       <div class="reason"><b>模式选择原因：</b>${esc(task.decision_reason || '—')}</div>
       ${task.decision_evidence ? `<details class="decision-evidence" style="margin-top:8px">
@@ -821,19 +822,77 @@
     updateOverlay(true);
   }
 
+  /**
+   * 处理结束：原地收尾，不重载页面。
+   * 重新加载会销毁 video/overlay，造成黑屏并从头播放；这里只补拉最终数据、
+   * 更新状态与统计，保留当前视频播放位置和已绘制的框。
+   */
+  let finalizePromise = null;
   function finishLive(reason) {
     if (LIVE.done) return;
     LIVE.done = true;
     LIVE.running = false;
-    if (reason === 'error') toast('检测失败，刷新后查看错误信息', true);
-    // 数据已经实时写进来了，重载只为了拿到最终状态（很快）
-    window.location.reload();
+    const wasWaiting = LIVE.waiting;
+    LIVE.waiting = false;
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = 0; }
+    if (reason === 'error') toast('检测失败，结果可能不完整', true);
+
+    finalizePromise = (async () => {
+      let finalTask = null;
+      try {
+        finalTask = await api(`/detect-tasks/${task.id}`);
+        const [finalFrames, finalDets] = await Promise.all([
+          api(`/detect-tasks/${task.id}/frames`),
+          api(`/detect-tasks/${task.id}/detections`),
+        ]);
+        // 以数据库最终快照为准；同时保留 WS 已收到但尚未落库的帧，避免闪缺。
+        const byIndex = new Map(frames.map((f) => [f.frame_index, f]));
+        for (const f of finalFrames) byIndex.set(f.frame_index, f);
+        frames.length = 0;
+        frames.push(...[...byIndex.values()].sort((a, b) => a.frame_index - b.frame_index));
+        const dbBoxes = new Map();
+        for (const d of finalDets) {
+          if (!dbBoxes.has(d.frame_index)) dbBoxes.set(d.frame_index, []);
+          dbBoxes.get(d.frame_index).push(d);
+        }
+        for (const [idx, bs] of dbBoxes) boxesByFrame.set(idx, bs);
+        task = finalTask;
+      } catch (err) {
+        console.warn('[finalize] 最终数据拉取失败，保留当前实时结果', err);
+      }
+
+      // 状态、统计、取消按钮原地更新
+      const stStatus = finalTask?.status || (reason === 'error' ? 'failed' : 'succeeded');
+      const statusEl = $('#taskStatus');
+      if (statusEl) statusEl.innerHTML = statusTag(stStatus);
+      const cancelBtn = $('#btnCancel');
+      if (cancelBtn) cancelBtn.remove();
+      if (finalTask) {
+        const kf = $('#kvFrames'); if (kf) kf.textContent = finalTask.frames_processed ?? frames.length;
+        const ke = $('#kvElapsed');
+        if (ke) ke.textContent = finalTask.elapsed_ms != null ? finalTask.elapsed_ms + ' ms' : '—';
+        const ki = $('#kvInfer');
+        if (ki) ki.textContent = finalTask.inference_ms_total != null ? finalTask.inference_ms_total + ' ms' : '—';
+      }
+
+      // 解除播放边界限制，让当前播放自然继续到结尾
+      LIVE.frontierMs = durationMs || media.duration_ms || (vid.duration ? vid.duration * 1000 : LIVE.frontierMs);
+      updateBufferBar();
+      renderChips();
+      updateOverlay(true);
+      if (wasWaiting && !vid.ended) vid.play().catch(() => {});
+      if (badge) badge.textContent = reason === 'error'
+        ? `处理失败 · 已保留 ${frames.length} 帧`
+        : `处理完成 · 共 ${frames.length} 帧`;
+    })();
+    return finalizePromise;
   }
 
   /** WS 不可用时的降级：轮询任务 + 定期重拉 frames/detections */
   function pollFallback(taskId) {
     let last = -1;
     const timer = setInterval(async () => {
+      if (LIVE.done) { clearInterval(timer); return; }
       try {
         const t = await api(`/detect-tasks/${taskId}`);
         if (!LIVE.wsOk) badge.textContent = `已处理 ${t.frames_processed ?? 0} 帧（轮询刷新中）`;
@@ -861,6 +920,7 @@
         }
         if (['succeeded', 'failed', 'timeout', 'cancelled'].includes(t.status)) {
           clearInterval(timer);
+          if (pollTimer === timer) pollTimer = 0;
           finishLive(t.status === 'failed' ? 'error' : 'ok');
         }
       } catch {
@@ -869,6 +929,7 @@
       updateBufferBar();
       updateOverlay(true);
     }, 2000);
+    pollTimer = timer;
   }
 
   function startLive(taskId) {
