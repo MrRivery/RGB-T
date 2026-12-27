@@ -880,6 +880,15 @@ function initAlerts() {
 
       const W = Number(a.media_width) || 640;
       const H = Number(a.media_height) || 512;
+      // 报警点图钉素材的几何参数（36×36，针尖在 18,35；顺时针倾斜 10°）
+      const iconSize = Math.max(38, W * 0.068);
+      const iconS = iconSize / 36;
+      const iconTilt = 10 * Math.PI / 180;
+      const iconHeadR = 8 * iconS;
+      const iconHeadDist = 27 * iconS;
+      const iconNeedleLen = 19 * iconS;
+      const iconNeedleR = 4.2 * iconS;
+      const beadBlurId = `bead-blur-${a.id ?? 'alert'}`;
       const parts = [];
       parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#eef3f8"/>`);
       parts.push(`<rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" fill="none" stroke="rgba(100,116,139,.45)" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
@@ -905,6 +914,22 @@ function initAlerts() {
           const pre = pts.slice(0, upto + 1);
           if (pre.length >= 2) {
             parts.push(`<path d="${svgPathD(pre, W, H)}" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
+            // 时间珠与图钉素材（圆头/针杆）重合时，将珠子虚化并降低透明度。
+            const alertTipPt = pts[upto] || pts[pts.length - 1];
+            const alertTip = { x: Number(alertTipPt[0]) * W, y: Number(alertTipPt[1]) * H };
+            const iconHeadCx = alertTip.x + Math.sin(iconTilt) * iconHeadDist;
+            const iconHeadCy = alertTip.y - Math.cos(iconTilt) * iconHeadDist;
+            const needleEndX = alertTip.x + Math.sin(iconTilt) * iconNeedleLen;
+            const needleEndY = alertTip.y - Math.cos(iconTilt) * iconNeedleLen;
+            const beadOverlapsIcon = (bx, by, br) => {
+              if (Math.hypot(bx - iconHeadCx, by - iconHeadCy) <= iconHeadR + br + 1.2) return true;
+              const vx = needleEndX - alertTip.x, vy = needleEndY - alertTip.y;
+              const wx = bx - alertTip.x, wy = by - alertTip.y;
+              const t = Math.max(0, Math.min(1, (wx * vx + wy * vy) / Math.max(1, vx * vx + vy * vy)));
+              const nx = alertTip.x + vx * t, ny = alertTip.y + vy * t;
+              return Math.hypot(bx - nx, by - ny) <= iconNeedleR + br + 1.2;
+            };
+            parts.push(`<defs><filter id="${beadBlurId}" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>`);
             // B+C：起点空心圆 + 沿当前轨迹最多 3~4 个时间珠；卡片内不再画箭头或虚线。
             const sp = pre[0];
             parts.push(`<circle cx="${(Number(sp[0]) * W).toFixed(2)}" cy="${(Number(sp[1]) * H).toFixed(2)}" r="${Math.max(7, W * 0.012).toFixed(2)}" fill="#fff" stroke="#ef4444" stroke-width="1.8" vector-effect="non-scaling-stroke"/>`);
@@ -913,7 +938,13 @@ function initAlerts() {
               const bp = pts[bi];
               const t = bi / Math.max(1, pts.length - 1);
               const strong = bi <= upto;
-              parts.push(`<circle cx="${(Number(bp[0]) * W).toFixed(2)}" cy="${(Number(bp[1]) * H).toFixed(2)}" r="${Math.max(5.5, W * (0.0085 + 0.0035 * t)).toFixed(2)}" fill="#ef4444" fill-opacity="${strong ? '.95' : '.55'}" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`);
+              const bx = Number(bp[0]) * W, by = Number(bp[1]) * H;
+              const br = Math.max(5.5, W * (0.0085 + 0.0035 * t));
+              if (beadOverlapsIcon(bx, by, br)) {
+                parts.push(`<circle cx="${bx.toFixed(2)}" cy="${by.toFixed(2)}" r="${br.toFixed(2)}" fill="#ef4444" fill-opacity=".28" filter="url(#${beadBlurId})"/>`);
+              } else {
+                parts.push(`<circle cx="${bx.toFixed(2)}" cy="${by.toFixed(2)}" r="${br.toFixed(2)}" fill="#ef4444" fill-opacity="${strong ? '.95' : '.55'}" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`);
+              }
             }
           }
         }
@@ -932,7 +963,6 @@ function initAlerts() {
         // 报警点使用 Twemoji 圆头图钉素材（U+1F4CD，细脚针头），不再手绘。
         // 素材 36×36，针尖在 (18,35)；把针尖精确对齐到报警点，略微顺时针倾斜，
         // 让圆头避开起点/时间珠；整体 opacity 0.8，底下轨迹仍可见。
-        const iconSize = Math.max(38, W * 0.068);
         const ix = mx - iconSize * 0.5;
         const iy = my - iconSize * (35 / 36);
         const f = (v) => v.toFixed(2);
