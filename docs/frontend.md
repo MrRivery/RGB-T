@@ -377,7 +377,7 @@ frontend/app/
   - 不再表现为整页刷新/列表闪动；未确认筛选下仅移除该卡片。
 - **高级设置页（管理员）**：
   - 入口 `settings.html`；首页/顶栏对 admin 显示“高级设置”；
-  - 顶部引擎位：结果级融合“当前启用”；特征级 OAFA-lite “未接入”（disabled，无假开关）；
+  - 顶部引擎位：结果级融合（默认）与特征级 OAFA-lite 均已接入，可在卡片间切换；保存后对 fusion 模式的新任务生效；
   - 5 个分组 / 36 项参数：结果级融合、自适应模态选择、轨迹与运动门控、告警与区域、检测基础；
   - 保存到 `/api/settings/advanced`，持久化 `/data/uploads/settings/advanced.json`；支持恢复默认值、字段修改标记、运行中任务拦截；
   - 详细说明见 `docs/advanced-settings.md`。
@@ -387,7 +387,7 @@ frontend/app/
 所有 HTML 静态资源统一：
 
 ```text
-v=20261227v
+v=20261227x
 ```
 
 ### 8.3 最终涉及的主要文件

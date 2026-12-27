@@ -117,9 +117,10 @@ TRACK_STATIC_SCORE_SCALE=0.3
 TRACK_MOTION_MODE=max         # net / path / recent / max
 TRACK_MOTION_RECENT_K=5
 TRACK_DEDUP_GHOSTS=true       # tracker 前合并近邻重影框
+FUSION_ENGINE=result          # result＝结果级；feature＝OAFA-lite 特征级（fusion 模式生效）
 ```
 
-管理员还可以在 `settings.html`（高级设置页）里调整以上 tracker 参数、结果级融合参数、自适应模态阈值、告警归并参数和检测基础参数；保存后写入 `/data/uploads/settings/advanced.json`，API 重启后自动恢复。当前仅结果级融合已接入；特征级 OAFA-lite 仍未接入，不提供切换。详见 `docs/advanced-settings.md`。
+管理员还可以在 `settings.html`（高级设置页）里调整以上 tracker 参数、结果级融合参数、自适应模态阈值、告警归并参数、检测基础参数，并在“结果级融合 / 特征级 OAFA-lite”之间切换融合引擎；保存后写入 `/data/uploads/settings/advanced.json`，API 重启后自动恢复。默认仍为结果级；特征级已接入，仅在 pipeline 使用 fusion 模式时生效。详见 `docs/advanced-settings.md`。
 
 开启：
 
@@ -199,10 +200,12 @@ docker compose exec -T api python -m app.scripts.stride_experiment
    - 组合已在任务 205 和两条连续视频上表现正向，且已启用；
    - 但缺少负样本 FPR 与更多 fusion 任务验证，后续需要带 bird/背景的独立测试；
    - 回退方法：`TRACK_MOTION_MODE=net`、`TRACK_MIN_MOTION=0.08`、`TRACK_DEDUP_GHOSTS=false`。
-5. **特征级 OAFA-lite 接入**
-   - 目前只有离线实验结果，本地无 OAFA-lite 权重和双流特征级推理适配器，尚未进入 pipeline；
-   - 高级设置页已预留特征级引擎位并显示“未接入”，当前不可切换、无假开关；
-   - 接入要求与后续步骤见 `docs/advanced-settings.md`。
+5. **特征级 OAFA-lite 已接入，待更多端到端验证**
+   - 已从服务器取得 `oafa_holdout_s20261224_e8/ep1.pt` 与训练/评测代码，适配为 `ml/oafa_lite.py`，接入 pipeline 与高级设置页的引擎切换；
+   - 默认仍为结果级 `result`，特征级 `feature` 仅在使用 fusion 模式时生效；权重缺失/初始化失败会回落结果级并记入 `decision_evidence`；
+   - 本机 A/B 只有单条视频（任务 206 result vs 207 feature，侵入帧均 56、detections 281→274、轨迹 6→2、elapsed 9025→11622 ms）；
+   - 服务器 AVID val 既有精度：OAFA-lite mAP50 0.8250 / recall 0.8672，对比结果级 0.7811 / 0.8616；bird FPR 均为 0；
+   - 后续仍需多视频/负样本端到端复核；详见 `docs/exp-oafa-lite-integration-2026-12-27.md`。
 
 ## 下一步
 
@@ -211,4 +214,4 @@ docker compose exec -T api python -m app.scripts.stride_experiment
 - 继续用 stride 3 做长视频/多任务压测，再决定是否默认改 `frame_stride`；
 - 视需要再调轨迹颜色/断段/跨段重关联，或增加轨迹详情大图。
 - 用带逐帧 GT 的 AVID val 13 视频 + bird/背景负样本复核 `max@0.06 + dedup`，再决定是否切换默认配置。
-- 如要启用特征级 OAFA-lite：先提供 checkpoint 与推理适配器，再把高级设置页的 feature 引擎从 disabled 改为可选。
+- 特征级 OAFA-lite 已可切换；后续用多视频 / 负样本做端到端 A/B，再决定是否将其设为默认。

@@ -648,16 +648,18 @@ const url = URL.createObjectURL(await res.blob());
 {
   "engine": {
     "current": "result",
+    "default": "result",
     "options": [
       {"id": "result", "name": "结果级融合", "available": true, "badge": "当前启用"},
-      {"id": "feature", "name": "特征级融合 · OAFA-lite", "available": false, "badge": "未接入"}
+      {"id": "feature", "name": "特征级融合 · OAFA-lite", "available": true, "badge": "可切换"}
     ],
     "feature_level": {
-      "status": "not_integrated",
-      "available": false,
-      "weights_present": false,
-      "reason": "……",
-      "requirements": ["……"]
+      "status": "available",
+      "available": true,
+      "weights_present": true,
+      "checkpoint": "/app/ml/weights/oafa_lite_ep1.pt",
+      "reason": "OAFA-lite 特征级融合已接入……",
+      "requirements": []
     }
   },
   "groups": [
@@ -674,23 +676,24 @@ const url = URL.createObjectURL(await res.blob());
 }
 ```
 
-当前 5 个分组 / 36 项：结果级融合 9、自适应模态选择 11、轨迹与运动门控 11、告警与区域 3、检测基础 2。
+当前 5 个分组 / 36 项：结果级融合 9、自适应模态选择 11、轨迹与运动门控 11、告警与区域 3、检测基础 2；另有 `fusion_engine`（result / feature）通过引擎卡片切换。
 
 ### 13.2 `PUT /api/settings/advanced`
 
 ```json
-{"values": {"track_min_motion": 0.06, "track_motion_mode": "max"}}
+{"values": {"fusion_engine": "feature", "track_min_motion": 0.06, "track_motion_mode": "max"}}
 ```
 
 - `values` 可只传要修改的字段（页面提交全量）；
 - 成功返回与 GET 相同结构；保存到 `/data/uploads/settings/advanced.json`，API 重启后恢复；
-- **只修改已接入的结果级/模态/tracker/告警/检测基础参数**；特征级 OAFA-lite 未接入，不接受其参数；
+- `fusion_engine` 只接受 `result` / `feature`；特征级权重未就绪时切 `feature` 返回 `422 INVALID_SETTINGS`；
+- 结果级与特征级共用 tracker / 区域侵入 / 告警归并参数；特征级只在 pipeline 使用 `fusion` 模式时生效；
 - `422 INVALID_SETTINGS`：未知字段、类型/范围错误、或
   `selector_conf_threshold > selector_conf_high`、`fusion_candidate_confidence > default_confidence`；
 - `409 TASKS_RUNNING`：存在 pending/running 任务时拒绝保存；
 - `403 FORBIDDEN_NOT_OWNER`：非管理员；
 - 修改 `default_confidence` / `default_iou` / `fusion_candidate_confidence` 会清空检测器缓存，下一任务按新值重建；
-- 保存后对新任务 / 重跑任务生效；已完成任务不重算。
+- 保存后对新任务 / 重跑任务生效；已完成任务不重算；任务 `decision_evidence.fusion_engine` 记录本次引擎（任务 207 为 `feature`）。
 
 ---
 

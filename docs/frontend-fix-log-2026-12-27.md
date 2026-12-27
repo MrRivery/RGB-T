@@ -1,7 +1,7 @@
 # 前端问题修复记录（2026-12-27 · 最终归并版）
 
 - 分支：`feature/predictive-roi-tracking`
-- 前端缓存版本：`v=20261227v`（修改静态资源后需 `Ctrl+F5`）
+- 前端缓存版本：`v=20261227x`（修改静态资源后需 `Ctrl+F5`）
 - 本地服务：Web `http://127.0.0.1:17880`，API `http://127.0.0.1:17800`
 - 环境：本机 RTX 4050 + Docker
 
@@ -490,12 +490,12 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 涉及文件：
   - `frontend/app/pages/home.js`
   - `frontend/app/pages/alerts.js`
-  - HTML 静态资源统一 `v=20261227v`
+  - HTML 静态资源统一 `v=20261227x`
 
 **验证**
-- 临时将报警 238 置为未确认，打开 `home.html?v=20261227v#secAlerts`，卡片显示“未确认 + 确认”按钮；
+- 临时将报警 238 置为未确认，打开 `home.html?v=20261227x#secAlerts`，卡片显示“未确认 + 确认”按钮；
 - 点击确认后约 180ms：出现 toast“已确认”，卡片原地显示“已确认”，无“加载中…”，没有整块列表重绘；
-- 页面地址保持 `home.html?v=20261227v#secAlerts`；测试后报警 238 恢复为已确认（与测试前一致）；
+- 页面地址保持 `home.html?v=20261227x#secAlerts`；测试后报警 238 恢复为已确认（与测试前一致）；
 - `alerts.js` 使用同样的原地更新逻辑。
 
 **关键提交**
@@ -522,7 +522,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 | `frontend/app/assets/round-pushpin.LICENSE.txt` | Twemoji 素材 CC-BY 4.0 许可说明 |
 | `frontend/app/assets/back-arrow-bold.svg` | Phosphor ArrowLeft Bold 返回按钮图标（MIT） |
 | `frontend/app/assets/back-arrow-bold.LICENSE.txt` | Phosphor 素材 MIT 许可说明 |
-| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227v` |
+| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227x` |
 
 ### 11.2 后端接口最终增量
 
