@@ -364,13 +364,16 @@ frontend/app/
   - 任务详情页的 `decision_evidence` 不再展开原始 JSON；
   - 改为结构化面板：判定结果/摘要 chips、采样帧统计表（RGB/IR 亮度/对比度/清晰度）、阈值判定卡片（正常/触发）、可展开的分段评估列表、置信度反馈；
   - 未知字段折叠展示；解析失败保留原文 fallback。
+- **任务页“返回列表”按钮**：
+  - 选用 02 Phosphor ArrowLeft Bold 图标（`assets/back-arrow-bold.svg`，MIT）；
+  - 蓝色渐变胶囊 + 白色图标/文字，hover/active/focus 状态，深色背景上第一眼醒目。
 
 ### 8.2 最终缓存版本
 
 所有 HTML 静态资源统一：
 
 ```text
-v=20261227l
+v=20261227n
 ```
 
 ### 8.3 最终涉及的主要文件

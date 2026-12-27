@@ -1,7 +1,7 @@
 ﻿# 前端问题修复记录（2026-12-27 · 最终归并版）
 
 - 分支：`feature/predictive-roi-tracking`
-- 前端缓存版本：`v=20261227l`（修改静态资源后需 `Ctrl+F5`）
+- 前端缓存版本：`v=20261227n`（修改静态资源后需 `Ctrl+F5`）
 - 本地服务：Web `http://127.0.0.1:17880`，API `http://127.0.0.1:17800`
 - 环境：本机 RTX 4050 + Docker
 
@@ -374,9 +374,50 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 
 ---
 
-## 8. 最终文件与接口状态
+## 8. 任务页“返回列表”按钮：选用 02 Phosphor ArrowLeft Bold（蓝色主按钮）
 
-### 8.1 前端文件
+**用户选择**
+从返回按钮素材候选中最终选用 **02 · Phosphor ArrowLeft Bold（蓝色主按钮）**。
+
+**最终实现**
+- 引入现成图标素材：
+  - `frontend/app/assets/back-arrow-bold.svg`（Phosphor Icons `arrow-left-bold`，MIT）；
+  - 来源：https://icon-sets.iconify.design/ph/arrow-left-bold/ 、https://github.com/phosphor-icons/core ；
+  - 许可说明：`frontend/app/assets/back-arrow-bold.LICENSE.txt`；
+  - 不手绘图标。
+- 任务详情页顶部返回链接改为按钮：
+  - 蓝色渐变主按钮（`#0ea5e9 → #2563eb`）+ 圆角 12px + 蓝色投影；
+  - 白色实心箭头 19px + 白色 `返回列表` 文字 14px / 700；
+  - hover：加深渐变并轻微上浮；active 回弹；focus-visible 有描边；
+  - 保持 `href="home.html#secTasks"` 不变。
+- 涉及文件：
+  - `frontend/app/pages/task.js`
+  - `frontend/app/style.css`
+  - `frontend/app/assets/back-arrow-bold.svg`
+  - `frontend/app/assets/back-arrow-bold.LICENSE.txt`
+  - HTML 统一 `v=20261227n`
+
+**验证**
+任务 205 详情页顶部：
+
+```text
+返回按钮：蓝色渐变胶囊 + 白色 Phosphor 实心箭头 + “返回列表”文字
+在深色背景上第一眼醒目
+与右侧标题/状态不换行冲突
+图标来自现成素材，未手绘
+```
+
+**关键提交**
+
+```text
+`b27fbae style(task): switch return-list button to option 02 blue Phosphor arrow`
+```
+
+---
+
+## 9. 最终文件与接口状态
+
+### 9.1 前端文件
 
 | 文件 | 最终职责 |
 |---|---|
@@ -385,9 +426,11 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 | `frontend/app/style.css` | seek preview 浮层、轨迹图、图例、长按态、报警卡片轨迹区域 |
 | `frontend/app/assets/round-pushpin.svg` | Twemoji 圆头图钉素材（细脚针头） |
 | `frontend/app/assets/round-pushpin.LICENSE.txt` | Twemoji 素材 CC-BY 4.0 许可说明 |
-| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227l` |
+| `frontend/app/assets/back-arrow-bold.svg` | Phosphor ArrowLeft Bold 返回按钮图标（MIT） |
+| `frontend/app/assets/back-arrow-bold.LICENSE.txt` | Phosphor 素材 MIT 许可说明 |
+| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227n` |
 
-### 8.2 后端接口最终增量
+### 9.2 后端接口最终增量
 
 | 接口 | 字段 | 用途 |
 |---|---|---|
@@ -401,7 +444,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 本次前端增强**没有改模型、没有加迁移、没有改已部署模型权重**；
 - 报警卡片全轨迹使用现有 detections 接口在前端重建，没有新增轨迹接口。
 
-### 8.3 最终验证用例
+### 9.3 最终验证用例
 
 | 用例 | 结果 |
 |---|---|
@@ -413,8 +456,9 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 | 任务页帧 153 轨迹 | 当前活动轨迹标签 `轨迹 1`，无 `#N`、无黑边 |
 | 报警卡片轨迹（任务 205） | 全部 11 条 + 当前轨迹 1、原视频几何、B+C、Twemoji 图钉、重合虚化 |
 | 视频页“采样帧与判定依据” | 结构化面板：采样统计/阈值判定/10 段评估；可展开分段；非 JSON |
+| 任务页“返回列表”按钮 | 02 方案：蓝色渐变胶囊 + Phosphor ArrowLeft Bold + 白色文字 |
 
-### 8.4 设计调研
+### 9.4 设计调研
 
 轨迹卡片方案调研与对比：
 
