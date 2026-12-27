@@ -101,6 +101,11 @@ class Settings(BaseSettings):
     # tentative / static 轨迹的分数缩放
     track_tentative_score_scale: float = 0.5
     track_static_score_scale: float = 0.3
+    # 运动分数算法：net（原 30 帧首尾净位移）/ path（路径速度）/ recent（最近 K 点净速度）/ max（net 与 recent 取大）
+    track_motion_mode: str = "net"
+    track_motion_recent_k: int = 5
+    # tracker 关联前合并同一目标的重复/重影框（与前端“合并重叠框”同思路）
+    track_dedup_ghosts: bool = False
 
     # ---- 后台执行（方案 A：异步 + 流式）----
     # 任务不再同步跑在请求里，而是丢进线程池，接口立刻返回。

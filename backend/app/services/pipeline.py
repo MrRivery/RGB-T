@@ -51,7 +51,7 @@ from app.models import (
 from app.models.enums import DetectionMode, RequestMode
 from app.services.detector import Box, get_detector
 from app.services.fusion import FusionConfig, fuse_boxes
-from app.services.tracker import SimpleTracker
+from app.services.tracker import SimpleTracker, collapse_ghost_boxes
 from app.services.events import bus
 from app.services.frame_state import build_frame_state
 from app.services.frames import expected_samples, iter_frame_pairs, save_frame_image
@@ -416,6 +416,8 @@ def _execute(
         # 轨迹关联/预测：只给框打标记，不改变检测结果本身。
         # 默认关闭；关闭时 boxes 完全保持原样。
         if tracker is not None:
+            if settings.track_dedup_ghosts:
+                boxes = collapse_ghost_boxes(boxes)
             boxes = tracker.update(boxes, fp.ts_ms, fp.frame_index)
 
         # 单张图片没有时间序列：tracker 第一帧永远是 tentative，若继续套用

@@ -79,6 +79,8 @@ class SimpleTracker:
         tentative_score_scale: float | None = None,
         static_score_scale: float | None = None,
         max_history: int = 30,
+        motion_mode: str | None = None,
+        recent_k: int | None = None,
     ) -> None:
         self.confirm_hits = max(2, int(confirm_hits if confirm_hits is not None else settings.track_confirm_hits))
         self.max_misses = max(1, int(max_misses if max_misses is not None else settings.track_max_misses))
@@ -94,6 +96,17 @@ class SimpleTracker:
             static_score_scale if static_score_scale is not None else settings.track_static_score_scale
         )
         self.max_history = max(2, max_history)
+        mode = (motion_mode if motion_mode is not None else getattr(settings, "track_motion_mode", "net")) or "net"
+        mode = str(mode).lower()
+        self.motion_mode = mode if mode in {"net", "path", "recent", "max"} else "net"
+        self.recent_k = max(
+            2,
+            int(
+                recent_k
+                if recent_k is not None
+                else getattr(settings, "track_motion_recent_k", 5)
+            ),
+        )
         self.tracks: list[Track] = []
         self._next_id = 1
 
@@ -164,7 +177,11 @@ class SimpleTracker:
                 tr.last_score = b.score
                 tr.history.append((ts, new_cx, new_cy))
                 tr.history = tr.history[-self.max_history :]
-                tr.motion_score = _motion_score(tr.history)
+                tr.motion_score = _motion_score(
+                    tr.history,
+                    mode=self.motion_mode,
+                    recent_k=self.recent_k,
+                )
 
                 if tr.hits >= self.confirm_hits:
                     if tr.motion_score >= self.min_motion or tr.last_score >= self.high_score_confirm:
@@ -251,10 +268,81 @@ def _iou(a: Box, b: Box) -> float:
     return inter / union if union > 0 else 0.0
 
 
-def _motion_score(history: list[tuple[int, float, float]]) -> float:
+def _motion_net(history: list[tuple[int, float, float]]) -> float:
     if len(history) < 2:
         return 0.0
     ts0, x0, y0 = history[0]
     ts1, x1, y1 = history[-1]
     dt = max(0.001, (ts1 - ts0) / 1000.0)
     return hypot(x1 - x0, y1 - y0) / dt
+
+
+def _motion_path(history: list[tuple[int, float, float]]) -> float:
+    """最近一段历史里逐帧位移累加 / 总时长（路径速度，不怕转弯/折返）。"""
+    if len(history) < 2:
+        return 0.0
+    ts0 = history[0][0]
+    ts1 = history[-1][0]
+    path = sum(
+        hypot(history[i][1] - history[i - 1][1], history[i][2] - history[i - 1][2])
+        for i in range(1, len(history))
+    )
+    return path / max(0.001, (ts1 - ts0) / 1000.0)
+
+
+def _motion_recent(history: list[tuple[int, float, float]], recent_k: int = 5) -> float:
+    """只看最近 recent_k 个历史点的净速度（更接近瞬时速度）。"""
+    tail = history[-max(2, int(recent_k)) :]
+    return _motion_net(tail)
+
+
+def _motion_score(
+    history: list[tuple[int, float, float]],
+    mode: str = "net",
+    recent_k: int = 5,
+) -> float:
+    if mode == "path":
+        return _motion_path(history)
+    if mode == "recent":
+        return _motion_recent(history, recent_k)
+    if mode == "max":
+        return max(_motion_net(history), _motion_recent(history, recent_k))
+    return _motion_net(history)
+
+
+def collapse_ghost_boxes(
+    boxes: list[Box],
+    dist_ratio: float = 0.30,
+    size_ratio: float = 3.0,
+) -> list[Box]:
+    """轨迹关联前，把同一目标的近邻重复检测框合并为一个（只保留高分/可告警框）。
+
+    与前端“合并重叠框（演示）”使用同一组中心距/尺寸比思路；后端此前只在
+    前端画面上合并，tracker 仍会看到重复框，导致旧轨迹 low-score static、
+    新轨迹另起一个 tentative（如任务 205 第 56、58 帧）。
+    """
+    if len(boxes) < 2:
+        return list(boxes)
+    ordered = sorted(
+        boxes,
+        key=lambda b: (1 if b.alert_allowed else 0, b.score),
+        reverse=True,
+    )
+    kept: list[Box] = []
+    for b in ordered:
+        cx, cy = b.center
+        bd = max(hypot(b.x2 - b.x1, b.y2 - b.y1), 1e-6)
+        duplicate = False
+        for k in kept:
+            kcx, kcy = k.center
+            kd = max(hypot(k.x2 - k.x1, k.y2 - k.y1), 1e-6)
+            dist = hypot(cx - kcx, cy - kcy) / max(bd, kd)
+            wr = (b.x2 - b.x1) / max(1e-6, k.x2 - k.x1)
+            hr = (b.y2 - b.y1) / max(1e-6, k.y2 - k.y1)
+            ratio = max(wr, 1 / max(wr, 1e-6)) * max(hr, 1 / max(hr, 1e-6))
+            if dist <= dist_ratio and ratio <= size_ratio:
+                duplicate = True
+                break
+        if not duplicate:
+            kept.append(b)
+    return kept
