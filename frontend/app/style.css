@@ -231,6 +231,141 @@ table.grid td.mono { font-family: ui-monospace, Consolas, monospace; color: #495
 .kv .k { color: var(--mut); min-width: 62px; }
 .kv .v { font-weight: 500; }
 
+/* ---------------- 基本信息：媒体参数 + 处理指标 ---------------- */
+.basic-card { padding: 16px 18px 15px; }
+.basic-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.basic-head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+  letter-spacing: .05em;
+}
+.basic-sub { font-size: 10.5px; color: #94a3b8; }
+.basic-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+.bstat {
+  min-width: 0;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  padding: 9px 11px;
+}
+.bstat-frames {
+  background: linear-gradient(180deg, #f0f9ff, #f8fbff);
+  border-color: #bae6fd;
+}
+.bstat-k {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: #64748b;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.bstat-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bstat-v {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 2px;
+  min-width: 0;
+}
+.bstat-v b {
+  color: #0f172a;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bstat-unit { color: #64748b; font-size: 11px; white-space: nowrap; }
+.bstat-note {
+  margin-top: 3px;
+  color: #94a3b8;
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.progress-track {
+  height: 4px;
+  border-radius: 99px;
+  background: #dbeafe;
+  margin-top: 7px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #38bdf8, #2563eb);
+  transition: width .25s ease;
+}
+.basic-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 18px;
+  margin: 10px 1px 11px;
+  color: #64748b;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+.bmeta { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.bmeta-k { color: #94a3b8; font-size: 10.5px; }
+.bmeta-v { color: #334155; font-weight: 600; font-variant-numeric: tabular-nums; }
+.decision-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #38bdf8;
+  border-radius: 10px;
+  padding: 9px 11px 10px;
+}
+.decision-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.decision-kicker {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.decision-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: #e0f2fe;
+  color: #075985;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.decision-reason { color: #334155; font-size: 12.5px; line-height: 1.65; }
+.decision-box .decision-evidence { margin-top: 5px; }
+.decision-box .ev-panel { margin-top: 7px; }
+@media (max-width: 860px) {
+  .basic-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 .player { position: relative; background: #0d1218; border-radius: 10px; overflow: hidden; }
 .player .media-box { position: relative; width: 100%; display: grid; place-items: center; }
 /* 让容器紧贴媒体本身，这样覆盖层 canvas 的坐标系和视频/图片一致，

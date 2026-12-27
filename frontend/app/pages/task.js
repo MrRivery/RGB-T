@@ -213,6 +213,16 @@
     if (task && task.actual_mode) bits.push(evMode(task.actual_mode));
     return bits.length ? `（${bits.join(' · ')}）` : '';
   }
+  function fmtMetricTime(ms) {
+    if (ms == null || !Number.isFinite(Number(ms))) return '—';
+    const n = Number(ms);
+    if (n >= 1000) return `${(n / 1000).toFixed(3).replace(/\.?0+$/, '')} s`;
+    return `${Math.round(n)} ms`;
+  }
+  function fmtMetricPct(p) {
+    if (!Number.isFinite(Number(p))) return '0%';
+    return `${Number(p).toFixed(1).replace(/\.0$/, '')}%`;
+  }
 
   const detailBox = $('#detailBox');
   const taskId = queryParam('id');
@@ -390,6 +400,11 @@
 
   const evSummaryText = task.decision_evidence ? decisionEvidenceSummary(task.decision_evidence, task) : '';
   const evHtml = task.decision_evidence ? renderDecisionEvidence(task.decision_evidence, task) : '';
+  const basicProcessed = Number(task.frames_processed || 0);
+  const basicTotal = Number(media.total_frames || 0);
+  const basicPct = basicTotal > 0
+    ? Math.min(100, (basicProcessed / basicTotal) * 100)
+    : (task.status === 'succeeded' ? 100 : 0);
 
   detailBox.innerHTML = `
     <div class="detail-head">
@@ -403,23 +418,54 @@
       ${(task.status === 'pending' || task.status === 'running') ? '<button class="btn sm" id="btnCancel">取消任务</button>' : ''}
     </div>
 
-    <div class="card">
-      <h2>基本信息</h2>
-      <div class="kv">
-        <div><span class="k">分辨率</span><span class="v">${media.width && media.height ? `${media.width}×${media.height}` : '—'}</span></div>
-        <div><span class="k">帧率</span><span class="v">${media.fps != null ? Number(media.fps).toFixed(2) + ' fps' : '—'}</span></div>
-        <div><span class="k">总帧数</span><span class="v">${media.total_frames ?? '—'}</span></div>
-        <div><span class="k">总时长</span><span class="v">${media.duration_ms != null ? fmtDuration(media.duration_ms) : '—'}</span></div>
-        <div><span class="k">抽帧步长</span><span class="v">每 ${stride} 帧</span></div>
-        <div><span class="k">处理帧数</span><span class="v" id="kvFrames">${task.frames_processed}</span></div>
-        <div><span class="k">端到端</span><span class="v" id="kvElapsed">${task.elapsed_ms != null ? task.elapsed_ms + ' ms' : '—'}</span></div>
-        <div><span class="k">推理累计</span><span class="v" id="kvInfer">${task.inference_ms_total != null ? task.inference_ms_total + ' ms' : '—'}</span></div>
+    <div class="card basic-card">
+      <div class="basic-head">
+        <h2>基本信息</h2>
+        <span class="basic-sub">媒体参数 · 处理概况</span>
       </div>
-      <div class="reason"><b>模式选择原因：</b>${esc(task.decision_reason || '—')}</div>
-      ${task.decision_evidence ? `<details class="decision-evidence">
-        <summary>查看采样帧与判定依据${evSummaryText}</summary>
-        ${evHtml}
-      </details>` : ''}
+
+      <div class="basic-stats">
+        <div class="bstat bstat-frames">
+          <div class="bstat-k"><span>处理帧数</span><span class="bstat-tag" id="kvPct">${fmtMetricPct(basicPct)}</span></div>
+          <div class="bstat-v"><b id="kvFrames">${basicProcessed}</b><span class="bstat-unit" id="kvFramesTotal">/ ${basicTotal || '—'} 帧</span></div>
+          <div class="progress-track"><div class="progress-fill" id="kvProgressFill" style="width:${basicPct.toFixed(1)}%"></div></div>
+        </div>
+        <div class="bstat">
+          <div class="bstat-k"><span>端到端</span></div>
+          <div class="bstat-v"><b id="kvElapsed">${fmtMetricTime(task.elapsed_ms)}</b></div>
+          <div class="bstat-note" id="kvElapsedRaw">${task.elapsed_ms != null ? Math.round(Number(task.elapsed_ms)) + ' ms' : '—'}</div>
+        </div>
+        <div class="bstat">
+          <div class="bstat-k"><span>推理累计</span></div>
+          <div class="bstat-v"><b id="kvInfer">${fmtMetricTime(task.inference_ms_total)}</b></div>
+          <div class="bstat-note" id="kvInferRaw">${task.inference_ms_total != null ? Math.round(Number(task.inference_ms_total)) + ' ms' : '—'}</div>
+        </div>
+        <div class="bstat">
+          <div class="bstat-k"><span>平均推理</span></div>
+          <div class="bstat-v"><b id="kvAvgInfer">${task.inference_ms_total != null && basicProcessed > 0 ? (Number(task.inference_ms_total) / basicProcessed).toFixed(2) + ' ms' : '—'}</b></div>
+          <div class="bstat-note">推理累计 ÷ 处理帧数</div>
+        </div>
+      </div>
+
+      <div class="basic-meta">
+        <span class="bmeta"><span class="bmeta-k">分辨率</span><span class="bmeta-v">${media.width && media.height ? `${media.width}×${media.height}` : '—'}</span></span>
+        <span class="bmeta"><span class="bmeta-k">帧率</span><span class="bmeta-v">${media.fps != null ? Number(media.fps).toFixed(2) + ' fps' : '—'}</span></span>
+        <span class="bmeta"><span class="bmeta-k">总帧数</span><span class="bmeta-v">${media.total_frames ?? '—'}</span></span>
+        <span class="bmeta"><span class="bmeta-k">总时长</span><span class="bmeta-v">${media.duration_ms != null ? fmtDuration(media.duration_ms) : '—'}</span></span>
+        <span class="bmeta"><span class="bmeta-k">抽帧步长</span><span class="bmeta-v">每 ${stride} 帧</span></span>
+      </div>
+
+      <div class="decision-box">
+        <div class="decision-head">
+          <span class="decision-kicker">模式选择</span>
+          <span class="decision-tag">${esc(task.requested_mode || 'auto')}${task.actual_mode ? ' → ' + esc(task.actual_mode) : ''}</span>
+          <span class="decision-reason">${esc(task.decision_reason || '—')}</span>
+        </div>
+        ${task.decision_evidence ? `<details class="decision-evidence">
+          <summary>查看采样帧与判定依据${evSummaryText}</summary>
+          ${evHtml}
+        </details>` : ''}
+      </div>
     </div>
 
     <div class="card">
@@ -1524,6 +1570,32 @@
     return ms;
   }
 
+  /** 同步基本信息卡里的处理帧数 / 进度条（处理中实时调用）。 */
+  function syncBasicProgress(count) {
+    const n = Math.max(0, Number(count) || 0);
+    const total = Number(media.total_frames || 0);
+    const pct = total > 0 ? Math.min(100, (n / total) * 100) : 0;
+    const kf = $('#kvFrames'); if (kf) kf.textContent = n;
+    const kt = $('#kvFramesTotal'); if (kt) kt.textContent = total ? `/ ${total} 帧` : '/ — 帧';
+    const kp = $('#kvProgressFill'); if (kp) kp.style.width = `${pct.toFixed(1)}%`;
+    const kpc = $('#kvPct'); if (kpc) kpc.textContent = fmtMetricPct(pct);
+  }
+
+  /** 收尾时同步基本信息卡全部处理指标（耗时/推理/平均推理）。 */
+  function updateBasicMetrics(t) {
+    if (!t) return;
+    const processed = Number(t.frames_processed ?? frames.length ?? 0);
+    syncBasicProgress(processed);
+    const elapsed = t.elapsed_ms;
+    const infer = t.inference_ms_total;
+    const ke = $('#kvElapsed'); if (ke) ke.textContent = fmtMetricTime(elapsed);
+    const ker = $('#kvElapsedRaw'); if (ker) ker.textContent = elapsed != null ? `${Math.round(Number(elapsed))} ms` : '—';
+    const ki = $('#kvInfer'); if (ki) ki.textContent = fmtMetricTime(infer);
+    const kir = $('#kvInferRaw'); if (kir) kir.textContent = infer != null ? `${Math.round(Number(infer))} ms` : '—';
+    const ka = $('#kvAvgInfer');
+    if (ka) ka.textContent = (infer != null && processed > 0) ? `${(Number(infer) / processed).toFixed(2)} ms` : '—';
+  }
+
   /** 收到一帧检测结果：并入本地数据 → 刷新区间 → 跟随播放头 */
   function onLiveFrame(m) {
     if (m.frame_index == null) return;
@@ -1538,6 +1610,7 @@
     boxesByFrame.set(m.frame_index, (m.boxes || []).map((b) => ({ ...b, frame_index: m.frame_index })));
     trackSegmentsCache = null;
     LIVE.processed = m.processed || frames.length;
+    syncBasicProgress(LIVE.processed);
     LIVE.lastFrameAt = Date.now();
     if (m.total) LIVE.total = m.total;
     refreshLiveBadge();
@@ -1603,11 +1676,7 @@
       const cancelBtn = $('#btnCancel');
       if (cancelBtn) cancelBtn.remove();
       if (finalTask) {
-        const kf = $('#kvFrames'); if (kf) kf.textContent = finalTask.frames_processed ?? frames.length;
-        const ke = $('#kvElapsed');
-        if (ke) ke.textContent = finalTask.elapsed_ms != null ? finalTask.elapsed_ms + ' ms' : '—';
-        const ki = $('#kvInfer');
-        if (ki) ki.textContent = finalTask.inference_ms_total != null ? finalTask.inference_ms_total + ' ms' : '—';
+        updateBasicMetrics(finalTask);
       }
 
       // 解除播放边界限制，让当前播放自然继续到结尾
@@ -1636,6 +1705,7 @@
         // 否则 WS 新帧被清掉，画面上会间歇性缺框。
         if ((t.frames_processed ?? 0) !== last) {
           last = t.frames_processed;
+          syncBasicProgress(t.frames_processed ?? 0);
           const all = await api(`/detect-tasks/${taskId}/frames`);
           const dets = await api(`/detect-tasks/${taskId}/detections`);
           const byIndex = new Map(frames.map((f) => [f.frame_index, f]));
