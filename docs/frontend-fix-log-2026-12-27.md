@@ -195,6 +195,40 @@
 
 ---
 
-## 6. 待补充
+## 6. 进度条悬停缩略图改为带框版本
+
+**现象**
+第 5 条的悬停预览只有原始帧，没有检测框和警戒区域，不能直接判断预览帧的检测情况。
+
+**修改**
+- `task.js` 的 `drawPreviewFrame` 在预览 canvas 上叠加：
+  - 警戒区域：橙色半透明填充 + 橙色轮廓；
+  - 检测框：confirmed 绿色/侵入红色，tentative 橙色虚线，static 灰色虚线；
+  - 检测框分数/状态标签（如 `暂定 0.64`）；
+  - 跟随 `showRegions` / `mergeGhosts` 显示开关；
+  - 预览分辨率 160×128，线宽/字号按缩略图缩小。
+- 涉及文件：
+  - `frontend/app/pages/task.js`（`pages/task.js?v=20261224k`）
+  - `frontend/app/task.html`
+
+**验证**
+在任务 205 上验证 00:06 / 帧 153 的悬停预览：
+
+```text
+预览帧上显示橙色警戒区域
+无人机周围显示检测框
+框上方显示状态/分数标签：暂定 0.64
+```
+
+（验证用临时触发入口已移除。）
+
+**提交**
+```text
+`4d474da feat(task): draw regions and detection boxes in seek preview`
+```
+
+---
+
+## 7. 待补充
 
 （下一条问题修复后在此追加）
