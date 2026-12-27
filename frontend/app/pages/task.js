@@ -597,6 +597,18 @@
     ctx.closePath();
   }
 
+  function drawTrackArrow(ctx, x1, y1, x2, y2, color, size) {
+    if (Math.hypot(x2 - x1, y2 - y1) < 0.5) return;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - size * Math.cos(ang - 0.5), y2 - size * Math.sin(ang - 0.5));
+    ctx.lineTo(x2 - size * Math.cos(ang + 0.5), y2 - size * Math.sin(ang + 0.5));
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
   function drawTrackLines(ctx, frameIndex, ox, oy, dw, dh, compact = false) {
     if (!showTracks || frameIndex == null) return;
     const segments = getTrackSegments();
@@ -627,6 +639,17 @@
       ctx.lineWidth = compact ? 1.6 : 3;
       ctx.stroke(path);
       ctx.globalAlpha = 1;
+
+      // 方向箭头（画在最后一段的 86% 位置，避免被终点圆点盖住）
+      if (pts.length >= 2) {
+        const p1 = pts[pts.length - 2];
+        const p2 = pts[pts.length - 1];
+        const ax = ox + p1.cx * dw;
+        const ay = oy + p1.cy * dh;
+        const bx = ox + p2.cx * dw;
+        const by = oy + p2.cy * dh;
+        drawTrackArrow(ctx, ax, ay, ax + (bx - ax) * 0.86, ay + (by - ay) * 0.86, seg.color, compact ? 3.2 : 5);
+      }
 
       const last = pts[pts.length - 1];
       const lx = ox + last.cx * dw;

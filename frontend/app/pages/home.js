@@ -780,6 +780,18 @@ function initAlerts() {
      * - 红色框 + 白圈红点标出当前报警位置；
      * - 画布宽高比 = 原视频宽高比，坐标按完整画面归一化映射，不做路径包围盒拉伸。
      */
+    function drawArrowHead(ctx, x1, y1, x2, y2, color, size) {
+      if (Math.hypot(x2 - x1, y2 - y1) < 0.5) return;
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - size * Math.cos(ang - 0.5), y2 - size * Math.sin(ang - 0.5));
+      ctx.lineTo(x2 - size * Math.cos(ang + 0.5), y2 - size * Math.sin(ang + 0.5));
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
     function drawAlertTrack(cv, a) {
       if (!cv || !a) return;
       const all = Array.isArray(a._tracks) ? a._tracks.map((s) => ({
@@ -828,6 +840,17 @@ function initAlerts() {
         ctx.strokeStyle = 'rgba(100, 116, 139, .32)';
         ctx.lineWidth = 1.4;
         ctx.stroke();
+        // 每条历史轨迹末端加方向箭头
+        const lp = s.points[s.points.length - 1];
+        const pp = s.points[s.points.length - 2];
+        drawArrowHead(ctx, Number(pp[0]) * W, Number(pp[1]) * H, Number(lp[0]) * W, Number(lp[1]) * H, 'rgba(100, 116, 139, .68)', 5.2);
+        // 较长的轨迹在中段再补一个箭头，方向更清楚
+        if (s.points.length >= 8) {
+          const mi = Math.floor(s.points.length / 2);
+          const m1 = s.points[mi - 1];
+          const m2 = s.points[mi];
+          drawArrowHead(ctx, Number(m1[0]) * W, Number(m1[1]) * H, Number(m2[0]) * W, Number(m2[1]) * H, 'rgba(100, 116, 139, .68)', 4.2);
+        }
       }
 
       // 2) 当前报警轨迹：整条轨迹淡红，告警帧之前的部分实红
@@ -841,9 +864,11 @@ function initAlerts() {
             const y = Number(p[1]) * H;
             if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           });
-          ctx.strokeStyle = 'rgba(239, 68, 68, .28)';
-          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = 'rgba(239, 68, 68, .48)';
+          ctx.lineWidth = 2.2;
           ctx.stroke();
+          const lp = pts[pts.length - 1];
+          const pp = pts[pts.length - 2];
 
           let upto = pts.length - 1;
           if (frames.length) {
@@ -859,22 +884,36 @@ function initAlerts() {
               if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
             });
             ctx.strokeStyle = '#ef4444';
-            ctx.lineWidth = 2.6;
+            ctx.lineWidth = 3.2;
             ctx.stroke();
+            // 当前报警帧方向的箭头（画在终点前的最后一小段上）
+            if (pre.length >= 2) {
+              const a1 = pre[pre.length - 2];
+              const a2 = pre[pre.length - 1];
+              const ax1 = Number(a1[0]) * W;
+              const ay1 = Number(a1[1]) * H;
+              const ax2 = Number(a2[0]) * W;
+              const ay2 = Number(a2[1]) * H;
+              drawArrowHead(ctx, ax1, ay1, ax1 + (ax2 - ax1) * 0.86, ay1 + (ay2 - ay1) * 0.86, '#ef4444', 8);
+            }
+          } else if (pts.length >= 2) {
+            // 至少两点时，在终点箭头
+            drawArrowHead(ctx, Number(pp[0]) * W, Number(pp[1]) * H, Number(lp[0]) * W, Number(lp[1]) * H, '#ef4444', 6);
+          }
+          // 告警帧之后的未来部分也用箭头标出方向
+          if (pre.length < pts.length) {
+            drawArrowHead(ctx, Number(pp[0]) * W, Number(pp[1]) * H, Number(lp[0]) * W, Number(lp[1]) * H, 'rgba(239, 68, 68, .68)', 5.5);
+            if (pts.length >= 8) {
+              const mi = Math.floor(pts.length / 2);
+              const m1 = pts[mi - 1];
+              const m2 = pts[mi];
+              drawArrowHead(ctx, Number(m1[0]) * W, Number(m1[1]) * H, Number(m2[0]) * W, Number(m2[1]) * H, 'rgba(239, 68, 68, .68)', 4.8);
+            }
           }
         }
       }
 
-      // 3) 当前报警框 + 报警点标记
-      if (Array.isArray(a.bbox) && a.bbox.length === 4) {
-        const bx = Number(a.bbox[0]) * W;
-        const by = Number(a.bbox[1]) * H;
-        const bw = Math.max(1, (Number(a.bbox[2]) - Number(a.bbox[0])) * W);
-        const bh = Math.max(1, (Number(a.bbox[3]) - Number(a.bbox[1])) * H);
-        ctx.strokeStyle = 'rgba(239, 68, 68, .85)';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(bx, by, bw, bh);
-      }
+      // 3) 报警点标记（不再画难看的红框）
       let pi = (cur && cur.points) ? cur.points.length - 1 : -1;
       if (cur && cur.frames && cur.frames.length) {
         const k = cur.frames.findIndex((f) => f >= a.frame_index);
