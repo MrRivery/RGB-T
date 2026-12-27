@@ -1,7 +1,7 @@
 ﻿# 前端问题修复记录（2026-12-27 · 最终归并版）
 
 - 分支：`feature/predictive-roi-tracking`
-- 前端缓存版本：`v=20261227o`（修改静态资源后需 `Ctrl+F5`）
+- 前端缓存版本：`v=20261227p`（修改静态资源后需 `Ctrl+F5`）
 - 本地服务：Web `http://127.0.0.1:17880`，API `http://127.0.0.1:17800`
 - 环境：本机 RTX 4050 + Docker
 
@@ -426,7 +426,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
   - 端到端：智能单位（`8.995 s`，下方保留 `8995 ms`）；
   - 推理累计：智能单位（`7.502 s`，下方保留 `7502 ms`）；
   - 平均推理：`27.48 ms`（派生：推理累计 ÷ 处理帧数）。
-- **媒体参数**：分辨率、帧率、总帧数、总时长、抽帧步长收成一行紧凑元信息；
+- **媒体参数**：只保留分辨率、帧率、总时长一行；按用户后续要求删去“总帧数”和“抽帧步长”（处理帧数卡仍以 `/ 总帧数 帧` 表示进度分母）；
 - **判定区**：
   - 模式选择标签（如 `auto → fusion`）+ 模式选择原因；
   - 采样帧与判定依据的折叠面板保留，嵌在判定区内；
@@ -437,7 +437,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 涉及文件：
   - `frontend/app/pages/task.js`
   - `frontend/app/style.css`
-  - HTML 统一 `v=20261227o`
+  - HTML 统一 `v=20261227p`
 
 **验证**
 任务 205 详情页：
@@ -447,7 +447,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 端到端 8.995 s（8995 ms）
 推理累计 7.502 s（7502 ms）
 平均推理 27.48 ms
-媒体参数一行：640×512 · 25.00 fps · 273 帧 · 11 秒 · 每 1 帧
+媒体参数一行：640×512 · 25.00 fps · 11 秒（已删去总帧数 / 抽帧步长）
 判定区：auto → fusion + 选择原因
 展开采样帧依据仍正常
 ```
@@ -473,7 +473,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 | `frontend/app/assets/round-pushpin.LICENSE.txt` | Twemoji 素材 CC-BY 4.0 许可说明 |
 | `frontend/app/assets/back-arrow-bold.svg` | Phosphor ArrowLeft Bold 返回按钮图标（MIT） |
 | `frontend/app/assets/back-arrow-bold.LICENSE.txt` | Phosphor 素材 MIT 许可说明 |
-| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227o` |
+| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227p` |
 
 ### 10.2 后端接口最终增量
 
