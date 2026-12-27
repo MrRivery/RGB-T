@@ -121,6 +121,42 @@
 
 ---
 
-## 4. 待补充
+## 4. 上一帧 / 下一帧按钮支持长按并逐渐加速
+
+**现象**
+逐帧查看只能点击一次走一帧，长视频逐帧翻看效率低。
+
+**修改**
+- `task.js` 的 `btnPrevFrame` / `btnNextFrame` 改为指针事件处理：
+  - 短按：仍然只走 1 帧；
+  - 长按：按下立即走 1 帧，按住 330ms 后开始连续步进；
+  - 速度渐变：步进间隔从 230ms 开始，每次乘 0.82，逐步缩短到 45ms；
+  - 松开、pointercancel、lostpointercapture 时立即停止；
+  - 支持鼠标/触屏（pointer capture，触屏无文本选中）；
+  - 长按期间按钮高亮（`.is-holding`）；
+  - 长按到已处理边界时静默停在边界，不反复弹 toast；
+  - 键盘 click 仍然可以单步。
+- 涉及文件：
+  - `frontend/app/pages/task.js`
+  - `frontend/app/style.css`
+  - 所有 HTML 缓存版本 `v=20261224d`
+
+**验证**
+在任务 205 视频上实测：
+
+```text
+从报警帧 5 长按「下一帧」约 2.2 秒 → 前进到帧 37
+短按「上一帧」→ 只回退 1 帧，到帧 36
+视频保持暂停，按钮显示「播放」，角标同步为帧 36
+```
+
+**提交**
+```text
+`b8decab feat(task): long-press frame stepping with gradual acceleration`
+```
+
+---
+
+## 5. 待补充
 
 （下一条问题修复后在此追加）
