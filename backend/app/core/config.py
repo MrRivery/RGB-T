@@ -93,19 +93,20 @@ class Settings(BaseSettings):
     # 关联门限（归一化坐标）：至少 2 倍目标尺寸，避免小目标因 IoU=0 丢配
     track_gate_min: float = 0.02
     # 归一化坐标/秒；低于该速度视为静止热斑，不告警。
-    # 逐帧推理时热斑的像素级抖动会被除以 0.04s 放大，原 0.003 会误确认，
-    # 所以默认提高到 0.08（真实无人机在 AVID 上通常约 0.1–0.3/s）。
-    track_min_motion: float = 0.08
+    # 逐帧推理时热斑的像素级抖动会被除以 0.04s 放大，原 0.003 会误确认。
+    # 2026-12-27：max(net,recent) + 0.06 + ghost 去重经本地验证视频实验后启用；
+    # 仍缺 bird/背景负样本 FPR 验证，后续应继续复核。
+    track_min_motion: float = 0.06
     # 高置信度目标允许在低运动时也确认（给悬停/真实目标留口子）
     track_high_score_confirm: float = 0.65
     # tentative / static 轨迹的分数缩放
     track_tentative_score_scale: float = 0.5
     track_static_score_scale: float = 0.3
     # 运动分数算法：net（原 30 帧首尾净位移）/ path（路径速度）/ recent（最近 K 点净速度）/ max（net 与 recent 取大）
-    track_motion_mode: str = "net"
+    track_motion_mode: str = "max"
     track_motion_recent_k: int = 5
     # tracker 关联前合并同一目标的重复/重影框（与前端“合并重叠框”同思路）
-    track_dedup_ghosts: bool = False
+    track_dedup_ghosts: bool = True
 
     # ---- 后台执行（方案 A：异步 + 流式）----
     # 任务不再同步跑在请求里，而是丢进线程池，接口立刻返回。
