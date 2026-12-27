@@ -822,6 +822,49 @@
 
 ---
 
-## 22. 待补充
+## 22. 报警点改用现成图标素材（Twemoji Round Pushpin）
+
+**用户反馈**
+不要再自己画，去找一个现成素材；要“细脚的针头”那个。
+
+**修改**
+- 不再手绘针头，引入现成开源图标：
+  - 素材：Twemoji `Round Pushpin`（U+1F4CD，圆头图钉/细脚针头）；
+  - 文件：`frontend/app/assets/round-pushpin.svg`；
+  - 来源：`https://github.com/jdecked/twemoji/blob/main/assets/svg/1f4cd.svg`；
+  - 许可：CC-BY 4.0（见 `frontend/app/assets/round-pushpin.LICENSE.txt`）。
+- 轨迹地图中使用 SVG `<image>` 引用该素材：
+  - 按素材自身的针尖坐标 `(18, 35)` 对齐当前报警点，确保针尖落在位置点上；
+  - 大小 `max(38, W × 0.068)`，约为卡片上的 15px 高；
+  - 顺时针倾斜 10°，让圆头避开起点时间珠；
+  - 整体 `opacity: 0.8`，圆头下被遮住的轨迹仍然可见；
+- 地图下方图例里的报警点图标也改用同一个素材 `<img>`，不再用 CSS 手绘；
+- 删除之前手绘的针头/棒棒糖路径和 CSS 图例伪元素；
+- B+C 的时间珠、起点空心圆、外置图例、无箭头/虚线的其余部分不变。
+- 涉及文件：
+  - `frontend/app/pages/home.js`
+  - `frontend/app/style.css`
+  - `frontend/app/assets/round-pushpin.svg`
+  - `frontend/app/assets/round-pushpin.LICENSE.txt`
+  - HTML 统一 `v=20261227g`
+
+**验证**
+任务 205 帧 5：
+
+```text
+报警点：现成 Twemoji 红圆头细脚针头图标
+针尖对齐报警点，半透明圆头下可见轨迹
+图例中的报警点也使用同一图标
+时间珠、无箭头/虚线/红框保持不变
+```
+
+**提交**
+```text
+`8b3f34b feat(alerts): use Twemoji round pushpin asset for alert marker and legend`
+```
+
+---
+
+## 23. 待补充
 
 （下一条问题修复后在此追加）
