@@ -455,6 +455,34 @@ pending ──► running ──► succeeded
 > 需求 §3.3：**导出里的时间和状态表达必须和页面一致**。中文化转换只做一次，
 > 封装成公共函数，别在页面和导出里各写一套。
 
+### 8.3 前端展示附加字段（2026-12-27）
+
+`GET /api/alerts` 列表项与 `GET /api/alerts/{id}` 详情额外返回以下**只读展示字段**
+（接口层实时补齐，不在 `alerts` 表中，不需要迁移；导出列不变）：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `region_name` | string \| null | 告警命中区域名称 |
+| `region_shape_type` | string \| null | 区域形状：`polygon` / `rect` 等 |
+| `region_points` | `[[x,y],...]` \| null | 区域归一化顶点/角点 |
+| `bbox` | `[x1,y1,x2,y2]` \| null | 触发告警的检测框（归一化） |
+| `bbox_score` | float \| null | 检测框置信度 |
+| `bbox_class` | string \| null | 检测类别（如 `drone`） |
+| `track_id` | int \| null | 告警检测所属 track |
+| `track_points` | `[[cx,cy],...]` \| null | 告警帧所在轨迹段、从开始到告警帧的归一化中心点（前端兜底用） |
+| `media_name` | string \| null | 来源文件名 |
+| `media_width` / `media_height` | int \| null | 原视频宽高；前端报警卡片轨迹 SVG 用其比例 |
+
+说明：
+
+- `track_points` 只含**当前告警轨迹段到告警帧**，用于兜底；
+- 报警卡片的“全部轨迹分布”由前端按 `task_id` 去重调用
+  `GET /api/detect-tasks/{id}/detections` 后，用 `track_id / track_state` 重建；
+- 该接口返回的轨迹相关字段为：`track_id`、`track_state`、`alert_allowed`、`ref_modality`
+  （`track_score` 仅内部/WS 使用，不在该接口返回）；
+- 轨迹字段落库 migration：`backend/alembic/versions/a1f2c3d4e5f6_add_track_fields.py`；
+- 本次前端增强不新增轨迹接口，不改模型，不改导出列。
+
 ---
 
 ## 9. 权限矩阵

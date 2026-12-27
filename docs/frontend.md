@@ -328,3 +328,61 @@ frontend/app/
 - 只有 `video` 的 `error` 事件才展示"无法播放"，文案按 `MediaError.code` 分别说明
 - 超时只提示"视频加载较慢，仍在等待…"，不断言失败
 - `loadedmetadata` 一到就清掉定时器
+
+---
+
+## 8. 2026-12-27 播放器与轨迹前端增强（最终归并）
+
+本节汇总 2026-12-27 的前端修复最终状态；逐项细节见 `docs/frontend-fix-log-2026-12-27.md`，轨迹方案调研见 `docs/trajectory-visualization-options-2026-12-27.md`。
+
+### 8.1 最终功能
+
+- **处理完成原地收尾**：`finishLive()` 不再 `location.reload()`，视频不黑屏、不回到开头。
+- **报警缩略图**：
+  - 区域轮廓 + 检测框 + 分数/侵入标记；
+  - 左上角 `2.0×` 无人机放大窗（原始帧裁剪）；
+  - 点击卡片进入 `task.html?id=...&frame=...`，暂停在报警帧。
+- **长按上一帧/下一帧**：330ms 后连续步进，间隔从 230ms 每次 ×0.82 加速到最低 45ms；到边界静默停止。
+- **悬停预览**：
+  - 底部进度条 + 右侧“报警帧/全部处理帧”滑块共用预览；
+  - 160×128 预览，含区域、检测框、状态/分数、compact 轨迹、时间/帧号；
+  - 预览视频预加载；latest-wins seek（不做 35ms 防抖）；350ms guard；不改主播放位置；
+  - 固定定位挂到 body，不被侧边滚动容器裁切。
+- **任务页轨迹查看**：
+  - 工具区 `显示轨迹`（默认开）；
+  - 按 `track_id` 重建并切段；彩色平滑路径；
+  - 仅当前活动轨迹显示 `轨迹 N` 胶囊标签 + 小方向箭头；无深色描边；
+  - 进度条/侧边滑块预览同步显示 compact 轨迹。
+- **报警卡片轨迹分布图**：
+  - 缩略图下方独立 SVG（不叠在缩略图上），`viewBox` 等于原视频宽高，几何不拉伸；
+  - 全部轨迹彩色细线 + 当前报警轨迹红色高亮；
+  - 最终视觉采用 **B+C**：时间珠（最多约 3~4 个）+ 外置图例；无箭头/虚线/红框；
+  - 报警点使用 **Twemoji Round Pushpin** 现成素材（细脚针头），竖直、半透明 0.8；
+  - 与图钉圆头/针杆重合的时间珠、起点圆自动虚化；
+  - 报警卡片全轨迹由 `/api/detect-tasks/{id}/detections` 按 task 去重拉取后重建。
+
+### 8.2 最终缓存版本
+
+所有 HTML 静态资源统一：
+
+```text
+v=20261227k
+```
+
+### 8.3 最终涉及的主要文件
+
+| 文件 | 职责 |
+|---|---|
+| `frontend/app/pages/task.js` | 原地收尾、长按步进、seek preview、任务轨迹叠加 |
+| `frontend/app/pages/home.js` | 报警缩略图、轨迹 SVG 地图、Twemoji 图钉/虚化 |
+| `frontend/app/style.css` | seek preview、轨迹图/图例、长按态 |
+| `frontend/app/assets/round-pushpin.svg` + LICENSE | Twemoji 细脚针头素材（CC-BY 4.0） |
+| `backend/app/schemas/alert.py` / `api/alerts.py` | 报警展示附加字段（只读、无迁移） |
+| `backend/app/schemas/task.py` / `api/tasks.py` | 检测框 track 字段（既有） |
+
+### 8.4 数据/接口要点
+
+- `/api/alerts` 新增只读展示字段：`region_name`、`region_shape_type`、`region_points`、`bbox`、`bbox_score`、`bbox_class`、`track_id`、`track_points`、`media_width`、`media_height`；
+- 全轨迹不新增接口：前端复用 `GET /api/detect-tasks/{id}/detections`；
+- 轨迹切段：断帧 > 4、状态从 confirmed/static 回退到 tentative、mode 变化；
+- 没有改模型、没有加迁移、没有动已部署模型权重。
