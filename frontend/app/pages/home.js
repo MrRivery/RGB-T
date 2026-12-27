@@ -792,6 +792,12 @@ function initAlerts() {
       ctx.fill();
     }
 
+    // 非当前轨迹的高饱和配色（避开红色，让当前报警轨迹的红色更突出）
+    const TRACK_PALETTE = [
+      '#0891b2', '#7c3aed', '#ca8a04', '#059669', '#db2777', '#2563eb',
+      '#65a30d', '#c2410c', '#0d9488', '#9333ea', '#0369a1', '#a21caf',
+    ];
+
     function drawAlertTrack(cv, a) {
       if (!cv || !a) return;
       const all = Array.isArray(a._tracks) ? a._tracks.map((s) => ({
@@ -818,38 +824,41 @@ function initAlerts() {
       const H = cv.height;
       const ctx = cv.getContext('2d');
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = 'rgba(15, 23, 42, .045)';
+      ctx.fillStyle = '#eef3f8';
       ctx.fillRect(0, 0, W, H);
       // 整幅视频画面边框：帮助理解轨迹在原始画面中的绝对位置
-      ctx.strokeStyle = 'rgba(100, 116, 139, .35)';
+      ctx.strokeStyle = 'rgba(100, 116, 139, .45)';
       ctx.lineWidth = 1;
       ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
       ctx.save();
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
 
-      // 1) 其他轨迹：全部淡灰显示
+      // 1) 其他轨迹：全部彩色高饱和显示（每条轨迹按 track_id 固定配色）
       for (const s of all) {
         if (s === cur || !s.points || s.points.length < 2) continue;
+        const color = TRACK_PALETTE[(Number(s.track_id) - 1 + TRACK_PALETTE.length) % TRACK_PALETTE.length];
+        ctx.globalAlpha = 0.9;
         ctx.beginPath();
         s.points.forEach((p, i) => {
           const x = Number(p[0]) * W;
           const y = Number(p[1]) * H;
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         });
-        ctx.strokeStyle = 'rgba(100, 116, 139, .32)';
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.1;
         ctx.stroke();
+        ctx.globalAlpha = 1;
         // 每条历史轨迹末端加方向箭头
         const lp = s.points[s.points.length - 1];
         const pp = s.points[s.points.length - 2];
-        drawArrowHead(ctx, Number(pp[0]) * W, Number(pp[1]) * H, Number(lp[0]) * W, Number(lp[1]) * H, 'rgba(100, 116, 139, .68)', 5.2);
+        drawArrowHead(ctx, Number(pp[0]) * W, Number(pp[1]) * H, Number(lp[0]) * W, Number(lp[1]) * H, color, 5.5);
         // 较长的轨迹在中段再补一个箭头，方向更清楚
         if (s.points.length >= 8) {
           const mi = Math.floor(s.points.length / 2);
           const m1 = s.points[mi - 1];
           const m2 = s.points[mi];
-          drawArrowHead(ctx, Number(m1[0]) * W, Number(m1[1]) * H, Number(m2[0]) * W, Number(m2[1]) * H, 'rgba(100, 116, 139, .68)', 4.2);
+          drawArrowHead(ctx, Number(m1[0]) * W, Number(m1[1]) * H, Number(m2[0]) * W, Number(m2[1]) * H, color, 4.6);
         }
       }
 
@@ -864,8 +873,12 @@ function initAlerts() {
             const y = Number(p[1]) * H;
             if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           });
-          ctx.strokeStyle = 'rgba(239, 68, 68, .48)';
-          ctx.lineWidth = 2.2;
+          // 当前轨迹外圈红色柔光 + 亮红主体
+          ctx.strokeStyle = 'rgba(239, 68, 68, .18)';
+          ctx.lineWidth = 8;
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(239, 68, 68, .72)';
+          ctx.lineWidth = 2.5;
           ctx.stroke();
           const lp = pts[pts.length - 1];
           const pp = pts[pts.length - 2];
@@ -883,8 +896,11 @@ function initAlerts() {
               const y = Number(p[1]) * H;
               if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
             });
+            ctx.strokeStyle = 'rgba(239, 68, 68, .2)';
+            ctx.lineWidth = 10;
+            ctx.stroke();
             ctx.strokeStyle = '#ef4444';
-            ctx.lineWidth = 3.2;
+            ctx.lineWidth = 4;
             ctx.stroke();
             // 当前报警帧方向的箭头（画在终点前的最后一小段上）
             if (pre.length >= 2) {
@@ -894,7 +910,7 @@ function initAlerts() {
               const ay1 = Number(a1[1]) * H;
               const ax2 = Number(a2[0]) * W;
               const ay2 = Number(a2[1]) * H;
-              drawArrowHead(ctx, ax1, ay1, ax1 + (ax2 - ax1) * 0.86, ay1 + (ay2 - ay1) * 0.86, '#ef4444', 8);
+              drawArrowHead(ctx, ax1, ay1, ax1 + (ax2 - ax1) * 0.86, ay1 + (ay2 - ay1) * 0.86, '#ef4444', 9);
             }
           } else if (pts.length >= 2) {
             // 至少两点时，在终点箭头
@@ -902,12 +918,12 @@ function initAlerts() {
           }
           // 告警帧之后的未来部分也用箭头标出方向
           if (pre.length < pts.length) {
-            drawArrowHead(ctx, Number(pp[0]) * W, Number(pp[1]) * H, Number(lp[0]) * W, Number(lp[1]) * H, 'rgba(239, 68, 68, .68)', 5.5);
+            drawArrowHead(ctx, Number(pp[0]) * W, Number(pp[1]) * H, Number(lp[0]) * W, Number(lp[1]) * H, '#ef4444', 6.5);
             if (pts.length >= 8) {
               const mi = Math.floor(pts.length / 2);
               const m1 = pts[mi - 1];
               const m2 = pts[mi];
-              drawArrowHead(ctx, Number(m1[0]) * W, Number(m1[1]) * H, Number(m2[0]) * W, Number(m2[1]) * H, 'rgba(239, 68, 68, .68)', 4.8);
+              drawArrowHead(ctx, Number(m1[0]) * W, Number(m1[1]) * H, Number(m2[0]) * W, Number(m2[1]) * H, '#ef4444', 5.5);
             }
           }
         }
@@ -924,14 +940,14 @@ function initAlerts() {
       const my = pt ? Number(pt[1]) * H : (Array.isArray(a.bbox) ? ((Number(a.bbox[1]) + Number(a.bbox[3])) / 2) * H : null);
       if (mx != null && my != null) {
         ctx.beginPath();
-        ctx.arc(mx, my, 5, 0, Math.PI * 2);
+        ctx.arc(mx, my, 6, 0, Math.PI * 2);
         ctx.fillStyle = '#fff';
         ctx.fill();
         ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 2.2;
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(mx, my, 2.6, 0, Math.PI * 2);
+        ctx.arc(mx, my, 3.2, 0, Math.PI * 2);
         ctx.fillStyle = '#ef4444';
         ctx.fill();
       }
