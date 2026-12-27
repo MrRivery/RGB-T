@@ -829,8 +829,10 @@
   const previewFrameEl = $('#seekPreviewFrame');
   let previewVideo = null;
   let previewHover = false;
-  let previewSeekTimer = 0;
   let previewTargetMs = 0;
+  let previewSeeking = false;
+  let previewPendingMs = null;
+  let previewGuardTimer = 0;
 
   function ensurePreviewVideo() {
     if (previewVideo) return previewVideo;
@@ -839,12 +841,17 @@
     pv.playsInline = true;
     pv.preload = 'auto';
     pv.src = vid.currentSrc || vid.src;
-    pv.addEventListener('seeked', drawPreviewFrame);
+    pv.style.display = 'none';
+    pv.setAttribute('aria-hidden', 'true');
+    pv.addEventListener('seeked', onPreviewSeeked);
     pv.addEventListener('loadedmetadata', () => {
+      previewSeeking = false;
       if (previewHover) requestPreviewFrame(previewTargetMs);
     });
     pv.addEventListener('error', () => { if (seekPreview) seekPreview.hidden = true; });
     previewVideo = pv;
+    // 放进 DOM 让浏览器可以提前解码/缓存，避免首次悬停才开始加载。
+    document.body.appendChild(pv);
     return pv;
   }
 
@@ -932,23 +939,65 @@
     if (previewFrameEl) previewFrameEl.textContent = previewFrameLabel(ms);
   }
 
+  function onPreviewSeeked() {
+    previewSeeking = false;
+    clearTimeout(previewGuardTimer);
+    drawPreviewFrame();
+    // 不排队每次 mousemove 的中间位置，只追最新目标；最多等待一次 seek。
+    if (previewPendingMs != null) {
+      const next = previewPendingMs;
+      previewPendingMs = null;
+      if (previewHover) applyPreviewSeek(next);
+    }
+  }
+
+  function applyPreviewSeek(ms) {
+    const pv = ensurePreviewVideo();
+    if (pv.readyState < 1) {
+      previewPendingMs = ms;
+      return;
+    }
+    const total = durationMs || (vid.duration ? vid.duration * 1000 : 0);
+    let target = Math.max(0, Math.min(ms, total || ms));
+    if (LIVE.running) target = Math.min(target, Math.max(0, LIVE.frontierMs));
+    const curMs = pv.currentTime * 1000;
+    if (Math.abs(target - curMs) < 1) {
+      previewSeeking = false;
+      previewPendingMs = null;
+      drawPreviewFrame();
+      return;
+    }
+    previewSeeking = true;
+    previewPendingMs = null;
+    clearTimeout(previewGuardTimer);
+    previewGuardTimer = setTimeout(() => {
+      if (previewSeeking) {
+        previewSeeking = false;
+        drawPreviewFrame();
+      }
+    }, 350);
+    try {
+      pv.currentTime = target / 1000;
+    } catch {
+      previewSeeking = false;
+      clearTimeout(previewGuardTimer);
+    }
+  }
+
   function requestPreviewFrame(ms) {
     if (!seekPreview || seekPreview.hidden) return;
-    const pv = ensurePreviewVideo();
     previewTargetMs = ms;
-    clearTimeout(previewSeekTimer);
-    previewSeekTimer = setTimeout(() => {
-      previewSeekTimer = 0;
-      if (!previewHover) return;
-      const total = durationMs || (vid.duration ? vid.duration * 1000 : 0);
-      let target = Math.max(0, Math.min(ms, total || ms));
-      if (LIVE.running) target = Math.min(target, Math.max(0, LIVE.frontierMs));
-      const applySeek = () => {
-        try { pv.currentTime = target / 1000; } catch { /* 忽略 */ }
-      };
-      if (pv.readyState >= 1) applySeek();
-      else pv.addEventListener('loadedmetadata', applySeek, { once: true });
-    }, 35);
+    const pv = ensurePreviewVideo();
+    if (pv.readyState < 1) {
+      previewPendingMs = ms;
+      return;
+    }
+    if (previewSeeking) {
+      // 正在 seek：只记住最新位置，等 seeked 后直接跳到最新，不排队旧位置。
+      previewPendingMs = ms;
+      return;
+    }
+    applyPreviewSeek(ms);
   }
 
   function showSeekPreview(e) {
@@ -970,8 +1019,7 @@
 
   function hideSeekPreview() {
     previewHover = false;
-    clearTimeout(previewSeekTimer);
-    previewSeekTimer = 0;
+    previewPendingMs = null;
     if (seekPreview) seekPreview.hidden = true;
   }
 
@@ -993,6 +1041,8 @@
       else if (previewHover) hideSeekPreview();
     });
   }
+  // 提前初始化预览视频，首次悬停直接 seek，不必等第二个视频加载元数据。
+  ensurePreviewVideo();
 
   // 帧区间进度条：拖动时跳转到对应帧（上方画面同步显示）
   jumpToFrame = (f) => {
