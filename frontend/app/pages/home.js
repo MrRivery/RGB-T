@@ -613,11 +613,13 @@ function initAlerts() {
 
       // 无人机识别框：用告警触发检测，若后端未提供则跳过。
       const b = a && a.bbox;
+      let box = null;
       if (Array.isArray(b) && b.length === 4) {
         const x = Math.max(0, Number(b[0]) * W);
         const y = Math.max(0, Number(b[1]) * H);
         const x2 = Math.min(W, Number(b[2]) * W);
         const y2 = Math.min(H, Number(b[3]) * H);
+        box = { x, y, x2, y2 };
         const bw = Math.max(1, x2 - x);
         const bh = Math.max(1, y2 - y);
         ctx.save();
@@ -637,6 +639,81 @@ function initAlerts() {
         ctx.fillRect(lx, ly, tw + 8, fs + 6);
         ctx.fillStyle = '#fff';
         ctx.fillText(label, lx + 4, ly + 3);
+        ctx.restore();
+      }
+
+      // 无人机在缩略图里只有几个像素，而且检测框/分数标签会遮住本体。
+      // 在左上角加一个「无遮挡原图裁剪」的放大窗，并用红线连回检测框。
+      if (box) {
+        const bw = Math.max(1, box.x2 - box.x);
+        const bh = Math.max(1, box.y2 - box.y);
+        const iw = Math.round(W * 0.29);
+        const ih = Math.round(H * 0.24);
+        const ix = Math.round(W * 0.018);
+        const iy = Math.round(H * 0.022);
+        const radius = Math.max(8, Math.round(iw * 0.075));
+
+        // 裁剪窗口：目标居中，留出上下文；比例跟随放大窗，避免拉伸。
+        let cw = Math.max(bw * 1.6, W * 0.09);
+        let ch = Math.max(bh * 1.6, H * 0.08);
+        const aspect = iw / ih;
+        if (cw / ch > aspect) ch = cw / aspect; else cw = ch * aspect;
+        cw = Math.min(cw, W);
+        ch = Math.min(ch, H);
+        const cx = (box.x + box.x2) / 2;
+        const cy = (box.y + box.y2) / 2;
+        const sx = Math.max(0, Math.min(W - cw, cx - cw / 2));
+        const sy = Math.max(0, Math.min(H - ch, cy - ch / 2));
+        const zoom = iw / cw;
+
+        // 连接线：放大窗右下角 → 原检测框左上角。
+        ctx.save();
+        ctx.strokeStyle = '#ff3b30';
+        ctx.lineWidth = Math.max(2.5, Math.round(W / 220));
+        ctx.beginPath();
+        ctx.moveTo(ix + iw, iy + ih * 0.78);
+        ctx.lineTo(box.x, box.y);
+        ctx.stroke();
+
+        // 圆角裁剪放大窗；只画原图，不带区域/检测框，避免再次遮挡无人机。
+        ctx.beginPath();
+        ctx.moveTo(ix + radius, iy);
+        ctx.arcTo(ix + iw, iy, ix + iw, iy + ih, radius);
+        ctx.arcTo(ix + iw, iy + ih, ix, iy + ih, radius);
+        ctx.arcTo(ix, iy + ih, ix, iy, radius);
+        ctx.arcTo(ix, iy, ix + iw, iy, radius);
+        ctx.closePath();
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = '#000';
+        ctx.fillRect(ix, iy, iw, ih);
+        ctx.drawImage(img, sx, sy, cw, ch, ix, iy, iw, ih);
+        ctx.restore();
+
+        // 红色圆角边框。
+        ctx.strokeStyle = '#ff3b30';
+        ctx.lineWidth = Math.max(3, Math.round(W / 160));
+        ctx.stroke();
+
+        // 放大倍数小标签。
+        const fs = Math.max(12, Math.round(W / 46));
+        const tag = `${zoom.toFixed(1)}×`;
+        ctx.font = `700 ${fs}px MapleMono, ui-monospace, monospace`;
+        ctx.textBaseline = 'bottom';
+        const tw = ctx.measureText(tag).width;
+        const tx = Math.min(ix + iw - tw - 8, Math.max(ix + 6, box.x - 2));
+        const ty = iy + ih - 6;
+        ctx.fillStyle = 'rgba(180, 28, 28, 0.90)';
+        ctx.fillRect(tx - 3, ty - fs - 3, tw + 8, fs + 7);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(tag, tx + 1, ty);
+        ctx.restore();
+
+        // 重新描一次检测框，保证原框和放大窗的关系清楚。
+        ctx.save();
+        ctx.strokeStyle = '#ff3b30';
+        ctx.lineWidth = Math.max(3, Math.round(W / 160));
+        ctx.strokeRect(box.x, box.y, bw, bh);
         ctx.restore();
       }
     }
