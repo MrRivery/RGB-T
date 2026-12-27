@@ -110,13 +110,13 @@ TRACKING_ENABLED=true
 TRACK_CONFIRM_HITS=3
 TRACK_MAX_MISSES=3
 TRACK_GATE_MIN=0.02
-TRACK_MIN_MOTION=0.08         # 归一化坐标/秒
+TRACK_MIN_MOTION=0.06         # 归一化坐标/秒
 TRACK_HIGH_SCORE_CONFIRM=0.65
 TRACK_TENTATIVE_SCORE_SCALE=0.5
 TRACK_STATIC_SCORE_SCALE=0.3
-TRACK_MOTION_MODE=net         # 实验开关：net / path / recent / max
+TRACK_MOTION_MODE=max         # net / path / recent / max
 TRACK_MOTION_RECENT_K=5
-TRACK_DEDUP_GHOSTS=false      # 实验开关：tracker 前合并近邻重影框
+TRACK_DEDUP_GHOSTS=true       # tracker 前合并近邻重影框
 ```
 
 开启：
@@ -162,21 +162,23 @@ docker compose exec -T api python -m app.scripts.stride_experiment
 针对任务 205 第 56、58 帧被 static 的问题，实现并评估了两个可配置方向：
 
 - **选项 3 — motion 模式**：`net` / `path` / `recent` / `max`；
-  - `TRACK_MOTION_MODE`（默认 `net`，保持原行为）；
+- `TRACK_MOTION_MODE`（2026-12-27 起默认 `max`；可回退 `net`）；
   - `TRACK_MOTION_RECENT_K=5`。
 - **选项 4 — ghost 去重**：`collapse_ghost_boxes()` 在 tracker 关联前合并近邻重复框；
-  - `TRACK_DEDUP_GHOSTS=false`（默认关闭）。
+- `TRACK_DEDUP_GHOSTS=true`（2026-12-27 起默认开启）。
 
 实验结果（本地连续验证视频 + 任务 205 回放）：
 
 - `path` / `max` 在阈值 0.08 下比 `net` 提高 confirmed 覆盖率；
 - `recent5` 不稳定，不建议单独使用；
 - ghost 去重只在 fusion 任务 205 明显生效：67 个 ghost、轨迹 15→6；单独开启会丢告警（61→56）；
-- 候选组合 `max + recent_k=5 + min_motion=0.06 + dedup=true`：
-  - 任务 205：告警 61→63（补 56、58，覆盖 5–67），不丢原告警；轨迹 15→6；
+- 组合 `max + recent_k=5 + min_motion=0.06 + dedup=true`（已启用）：
+  - 任务 205 实际重跑：告警 61→63（补 56、58，覆盖 5–67），不丢原告警；轨迹 15→6；
+  - detections 348 → 281；告警 occurrence_count 63；
   - media129 / clip_rgb confirmed 覆盖率上升；无 gt / 无负样本，FPR 尚未验证。
 - 完整实验、指标限制与复现命令见 `docs/exp-tracker-motion-dedup-2026-12-27.md`。
-- 默认配置未切换；上线前仍需带 bird/背景负样本与逐帧 GT 的迭代验证。
+- 2026-12-27 16:41 CST 已按用户确认启用候选配置、重建 API，并 retry 任务 205；
+- 仍建议后续用带 bird/背景负样本与逐帧 GT 的迭代验证。
 
 ---
 
@@ -191,9 +193,10 @@ docker compose exec -T api python -m app.scripts.stride_experiment
 3. **轨迹质量/评分细化**
    - 当前 tracker 会把一些目标拆成多条短轨迹；
    - 前端已按断帧/状态回退切段，但尚未做跨段重关联或轨迹评分。
-4. **motion / 去重默认开启**
-   - 候选组合虽在任务 205 和两条连续视频上表现正向，但缺少负样本 FPR 与更多 fusion 任务验证；
-   - 目前通过 `TRACK_MOTION_MODE=net`、`TRACK_DEDUP_GHOSTS=false` 保持原行为。
+4. **motion / 去重启用后的负样本复核**
+   - 组合已在任务 205 和两条连续视频上表现正向，且已启用；
+   - 但缺少负样本 FPR 与更多 fusion 任务验证，后续需要带 bird/背景的独立测试；
+   - 回退方法：`TRACK_MOTION_MODE=net`、`TRACK_MIN_MOTION=0.08`、`TRACK_DEDUP_GHOSTS=false`。
 
 ## 下一步
 

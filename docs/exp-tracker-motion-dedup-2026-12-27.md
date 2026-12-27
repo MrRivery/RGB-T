@@ -7,6 +7,9 @@
 
 并用本地可用的连续验证视频做效果对比。
 
+> **已启用（2026-12-27 16:41 CST）**：用户确认采用候选配置后，已更新 `.env` / 配置默认值，重建 API，并重试任务 205。
+> 实际结果：侵入帧 **61 → 63**（5–67 全覆盖），56、58 变为 `confirmed`；告警卡出现次数 63；轨迹 6 条；detections 348 → 281。
+
 ---
 
 ## 1. 结论先行
@@ -31,7 +34,7 @@
 - 在 media129 / clip_rgb 上：ghost 框数都是 **0**，去重没有效果。
 - 所以选项 4 **不是万能修复**，必须和 motion/阈值一起用，且需要更多 fusion 视频验证。
 
-### 最值得继续的候选
+### 已启用的配置（2026-12-27 16:41 CST）
 
 ```text
 TRACK_MOTION_MODE=max
@@ -50,7 +53,7 @@ ghost 框 67 → 0
 ```
 
 但注意：**本地没有 bird/背景负样本，阈值从 0.08 降到 0.06 的 FPR 影响尚未测**。
-所以本轮**没有直接改线上默认**，开关默认仍是 `net / 0.08 / dedup=false`。
+本次是用户确认后启用，后续仍需带标签负样本复核。
 
 ---
 
@@ -70,7 +73,7 @@ max     max(net, recent)
 配置：
 
 ```text
-TRACK_MOTION_MODE=net          # net/path/recent/max；默认保持原实现
+TRACK_MOTION_MODE=max          # net/path/recent/max；2026-12-27 起启用 max
 TRACK_MOTION_RECENT_K=5
 ```
 
@@ -87,7 +90,7 @@ collapse_ghost_boxes(boxes, dist_ratio=0.30, size_ratio=3.0)
   - 中心距 ≤ 0.30 且尺寸比 ≤ 3 判为同一目标重影；
   - 保留高分/可告警框。
 - `pipeline.py` 在 `tracker.update()` 之前调用（受 `TRACK_DEDUP_GHOSTS` 控制）。
-- 默认 `TRACK_DEDUP_GHOSTS=false`。
+- 2026-12-27 起默认 `TRACK_DEDUP_GHOSTS=true`（此前为 `false`）。
 
 配置/文件：
 
@@ -142,6 +145,30 @@ collapse_ghost_boxes(boxes, dist_ratio=0.30, size_ratio=3.0)
 - 单纯去重能减少 ghost/碎片，但会丢告警；
 - `max@0.06 + dedup` 同时补齐 56、58、不丢原告警，并把轨迹从 15 压到 6。
 
+### 4.1 实际重跑结果（启用后）
+
+```text
+TRACK_MOTION_MODE=max
+TRACK_MOTION_RECENT_K=5
+TRACK_MIN_MOTION=0.06
+TRACK_DEDUP_GHOSTS=true
+```
+
+API 重建后对任务 205 调用 retry 重跑（273 帧）：
+
+```text
+状态：succeeded，273 帧
+侵入帧：63 帧（5–67 连续，包含 56、58）
+帧 56：track 1 confirmed（score 0.5620）→ alert_allowed=true
+帧 58：track 1 confirmed（score 0.5649）→ alert_allowed=true
+detections：348 → 281
+轨迹：6 条（track 1..6）
+告警卡：occurrence_count=63（baseline 为 61）
+耗时：端到端 8772 ms；推理累计 6499 ms；平均推理 23.81 ms
+```
+
+任务页“全部处理帧”现在为：正常 0–4、**报警 5–67**、正常 68–272；“报警帧”合并为 1 组 63 帧。
+
 ---
 
 ## 5. 连续视频审计（无 GT，指标为代理）
@@ -192,7 +219,7 @@ collapse_ghost_boxes(boxes, dist_ratio=0.30, size_ratio=3.0)
 
 ## 6. 推荐与限制
 
-### 6.1 候选配置（需确认后启用）
+### 6.1 已启用配置（2026-12-27 16:41 CST）
 
 ```text
 TRACK_MOTION_MODE=max
@@ -221,17 +248,21 @@ TRACK_DEDUP_GHOSTS=true
 - **fusion 重复框证据只有任务 205**：选项 4 在其他 task 上的收益还不确定；
 - 轨迹碎片率在 AVID 单视频上 baseline 也已是 1 条轨迹；选项 4 的价值主要体现在 fusion 任务 205 这类重复框场景。
 
-### 6.3 默认值
+### 6.3 当前默认值
 
-本轮**没有改线上默认行为**：
+已切换为候选配置（`.env`、`backend/app/core/config.py`、`.env.example`、`docker-compose.yml` 均已更新）：
 
 ```text
-TRACK_MOTION_MODE=net
-TRACK_DEDUP_GHOSTS=false
-TRACK_MIN_MOTION=0.08
+TRACK_MOTION_MODE=max
+TRACK_MOTION_RECENT_K=5
+TRACK_MIN_MOTION=0.06
+TRACK_DEDUP_GHOSTS=true
 ```
 
-要启用候选配置，需要改 `.env` 后重建 API 容器，并对目标任务**重试/重新跑**（已有任务结果不会自动重算）。
+- API 已重建；
+- 任务 205 已 retry 并重算；
+- 其他历史任务（203、204）不会自动重算，需要时单独 retry；
+- 后续如复核发现 FPR 问题，可把配置回退到 `net / 0.08 / dedup=false`。
 
 ---
 
