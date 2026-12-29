@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>视频播放进度条 · 素材与方向参考（2026-12-29）</title>
+<style>
+  :root {
+    --bg0: #0b1119;
+    --bg1: #101a26;
+    --card: #ffffff;
+    --ink: #16202c;
+    --muted: #6f7c8c;
+    --line: #e6ebf1;
+    --pri: #2f6feb;
+    --pri2: #5a9cff;
+    --buffer: #cfe2ff;
+    --err: #e5484d;
+    --soft: #f5f8fc;
+    --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font: 14px/1.55 -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: #e8eef5;
+    background:
+      radial-gradient(1000px 500px at 88% -8%, rgba(54, 104, 210, .24), transparent 65%),
+      radial-gradient(800px 500px at 2% 100%, rgba(31, 74, 135, .20), transparent 65%),
+      linear-gradient(180deg, #0b1119 0%, #0e1620 100%);
+    min-height: 100vh;
+  }
+  .page { width: 1480px; margin: 0 auto; padding: 34px 34px 48px; }
+  .header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 20px; }
+  .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .16em; color: #6fa0ff; text-transform: uppercase; margin-bottom: 7px; }
+  h1 { margin: 0; font-size: 30px; font-weight: 680; letter-spacing: -.02em; }
+  .sub { margin-top: 7px; color: #a8b6c7; font-size: 13px; }
+  .header-right { text-align: right; color: #8ea0b5; font-size: 12px; line-height: 1.8; }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 20px; background: rgba(76, 128, 255, .14); border: 1px solid rgba(111, 160, 255, .28); color: #a9c8ff; font-size: 11px; margin-left: 6px; }
+
+  .note {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; margin-bottom: 16px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    background: rgba(255, 255, 255, .035);
+    border-radius: 10px; color: #bcc9d8; font-size: 12px;
+  }
+  .note b { color: #fff; font-weight: 600; }
+  .note .dot { width: 7px; height: 7px; border-radius: 50%; background: #7da9ff; flex: none; }
+
+  .row {
+    display: grid; grid-template-columns: 292px minmax(0, 1fr); gap: 0;
+    background: var(--card); color: var(--ink);
+    border-radius: 14px; overflow: hidden; margin-bottom: 12px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, .22);
+  }
+  .meta { padding: 18px 20px 16px; border-right: 1px solid var(--line); }
+  .meta-top { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .no { font: 700 11px/1 var(--mono); color: #95a3b4; letter-spacing: .06em; }
+  .tagline { font-size: 10.5px; font-weight: 650; padding: 2px 7px; border-radius: 20px; }
+  .tagline.current { color: #9a6700; background: #fff4df; }
+  .tagline.ref { color: #2860c7; background: #edf4ff; }
+  .tagline.rec { color: #157347; background: #e9f8ef; }
+  .meta h2 { margin: 0 0 7px; font-size: 17px; line-height: 1.3; letter-spacing: -.01em; }
+  .meta p { margin: 0 0 7px; font-size: 11.5px; color: #667586; line-height: 1.7; }
+  .meta p:last-child { margin-bottom: 0; }
+  .meta .src { color: #7f8d9d; font-size: 10.5px; }
+  .meta a { color: #2f6feb; text-decoration: none; border-bottom: 1px solid rgba(47, 111, 235, .25); }
+  .meta a:hover { border-bottom-color: #2f6feb; }
+  .swatches { display: flex; gap: 5px; margin-top: 9px; }
+  .swatch { width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .08); }
+
+  .preview { padding: 17px 24px 13px; background: #fbfcfe; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+  .player-line { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+  .player-time { font: 600 11px/1 var(--mono); color: #7a8797; letter-spacing: .02em; }
+  .player-time b { color: #213044; }
+  .player-state { font-size: 10.5px; color: #98a5b3; }
+  .bar-demo { position: relative; width: 100%; }
+
+  /* shared */
+  .track { position: relative; width: 100%; background: #dfe5ec; }
+  .fill, .buffer, .marks, .thumb { position: absolute; }
+  .fill { left: 0; background: var(--pri); }
+  .buffer { left: 0; background: var(--buffer); z-index: 1; }
+  .fill { z-index: 2; }
+  .thumb { z-index: 4; }
+  .range-marks { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .range-marks span { position: absolute; display: block; background: var(--err); }
+  .bubble {
+    position: absolute; z-index: 6; transform: translateX(-50%);
+    padding: 4px 8px; border-radius: 7px; background: #172333; color: #fff;
+    font: 600 10.5px/1 var(--mono); white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(15, 23, 35, .25);
+  }
+  .bubble::after { content: ""; position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); border: 4px solid transparent; border-top-color: #172333; border-bottom: 0; }
+  .legend { display: flex; align-items: center; gap: 15px; margin-top: 8px; color: #8a98a8; font-size: 10.5px; }
+  .legend i { display: inline-block; width: 14px; height: 5px; border-radius: 4px; margin-right: 4px; vertical-align: 1px; }
+  .legend .l-fill { background: var(--pri); }
+  .legend .l-buf { background: var(--buffer); }
+  .legend .l-alert { background: var(--err); }
+  .legend .l-hover { color: #62748a; }
+
+  /* 00 current */
+  .current-track { height: 6px; border-radius: 3px; top: 14px; background: #dfe3e8; }
+  .current .fill, .current .buffer { height: 6px; border-radius: 3px; top: 14px; }
+  .current .fill { background: var(--pri); }
+  .current .buffer { background: #b9d4fb; }
+  .current .thumb { top: 9px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; border: 2px solid var(--pri); }
+  .current .range-marks span { top: 8px; width: 3px; height: 18px; border-radius: 2px; background: #b42318; opacity: .86; }
+  .current-stage { height: 34px; }
+
+  /* 01 YouTube hover-expand */
+  .yt-stage { height: 48px; display: flex; align-items: center; }
+  .yt .track { height: 6px; border-radius: 4px; background: #dfe5ec; top: 0; }
+  .yt .fill, .yt .buffer { height: 6px; border-radius: 4px; top: 0; }
+  .yt .fill { background: var(--pri); }
+  .yt .buffer { background: #d6e5ff; }
+  .yt .range-marks span { top: 0; height: 6px; border-radius: 3px; background: #e5484d; }
+  .yt .thumb { top: 50%; left: 46%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--pri), 0 2px 6px rgba(0, 0, 0, .2); }
+  .yt .bubble { left: 46%; top: -34px; }
+
+  /* 02 Plyr clean */
+  .plyr-stage { height: 36px; display: flex; align-items: center; }
+  .plyr .track { height: 5px; border-radius: 100px; background: #dfe5ec; }
+  .plyr .fill, .plyr .buffer { height: 5px; border-radius: 100px; top: 0; }
+  .plyr .fill { background: #3d7df4; }
+  .plyr .buffer { background: #c9dcfa; }
+  .plyr .range-marks span { top: 0; height: 5px; border-radius: 2px; background: #d33d43; }
+  .plyr .thumb { top: 50%; left: 46%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: #fff; border: 2px solid #2f6feb; box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
+
+  /* 03 Video.js YT style */
+  .vjs-stage { height: 46px; display: flex; align-items: center; }
+  .vjs .track { height: 7px; border-radius: 2px; background: #e3e8ef; }
+  .vjs .fill, .vjs .buffer { height: 7px; top: 0; }
+  .vjs .fill { background: #2f6feb; }
+  .vjs .buffer { background: #cddffb; }
+  .vjs .range-marks span { top: 0; height: 7px; background: #df3f46; }
+  .vjs .thumb { top: 50%; left: 46%; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; border-radius: 50%; background: #fff; border: 3px solid #2f6feb; box-shadow: 0 2px 5px rgba(0, 0, 0, .18); }
+  .vjs .bubble { left: 46%; top: -30px; background: rgba(22, 32, 44, .92); }
+
+  /* 04 capsule gradient */
+  .capsule-stage { height: 46px; display: flex; align-items: center; }
+  .capsule .track { height: 10px; border-radius: 10px; background: #e4eaf2; box-shadow: inset 0 1px 3px rgba(31, 51, 78, .10); }
+  .capsule .fill, .capsule .buffer { height: 10px; border-radius: 10px; top: 0; }
+  .capsule .fill { background: linear-gradient(90deg, #4d8dff 0%, #2f6feb 76%, #1f57c4 100%); box-shadow: 0 1px 4px rgba(47, 111, 235, .28); }
+  .capsule .buffer { background: linear-gradient(90deg, #d8e8ff, #c3d9fb); }
+  .capsule .range-marks span { top: 2px; height: 6px; border-radius: 10px; background: #ed565c; box-shadow: 0 0 0 2px rgba(237, 86, 92, .14); }
+  .capsule .thumb { top: 50%; left: 46%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0%, #edf4ff 75%); border: 2px solid #2f6feb; box-shadow: 0 3px 8px rgba(31, 68, 140, .26); }
+
+  /* 05 minimal dual rail */
+  .rail-stage { height: 46px; display: flex; align-items: center; }
+  .rail-wrap { position: relative; width: 100%; height: 18px; display: flex; align-items: center; }
+  .rail .track { height: 4px; border-radius: 4px; background: #dde5ee; }
+  .rail .fill, .rail .buffer { height: 4px; border-radius: 4px; top: 0; }
+  .rail .fill { background: #2f6feb; }
+  .rail .buffer { background: #cfe2ff; }
+  .rail .range-marks span { top: 9px; height: 2px; border-radius: 2px; background: #dc4b51; }
+  .rail .thumb { top: 50%; left: 46%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: #fff; border: 2px solid #2f6feb; box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
+  .rail .bubble { left: 46%; top: -27px; background: #182433; }
+  .rail-hover-note { color: #8a98a8; font-size: 10.5px; margin-left: 8px; }
+
+  .foot {
+    margin-top: 18px; padding: 16px 18px; border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .035);
+    color: #aebdcd; font-size: 11.5px; line-height: 1.85;
+  }
+  .foot b { color: #fff; font-weight: 600; }
+  .foot a { color: #8eb7ff; text-decoration: none; }
+  .foot a:hover { text-decoration: underline; }
+  .foot .links { display: flex; flex-wrap: wrap; gap: 5px 18px; margin-top: 6px; }
+  .foot .small { color: #7d8ea2; font-size: 10.5px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <div>
+      <div class="eyebrow">Progress Bar · Material Reference</div>
+      <h1>视频播放进度条：素材与方向参考</h1>
+      <div class="sub">按当前项目配色重绘的预览 · 示例数据：273 帧 / 10.92 s · 播放 46% · 已处理 78% · 报警区间 5–55 / 57 / 59–67</div>
+    </div>
+    <div class="header-right">
+      <span class="pill">2026-12-29</span><span class="pill">仅选型预览</span><br />
+      当前线上：6px 轨 + 6px 填充 + 14px 圆点 + 逐帧红柱
+    </div>
+  </div>
+
+  <div class="note"><span class="dot"></span><span><b>先说结论：</b>当前进度条丑的主要来源不是颜色，而是 <b>63 个报警帧各画一根 3×18px 红柱</b>，叠成了一把“红尺”；再加上 6px 粗轨、常驻 14px 圆点、浅蓝 buffer 叠在灰蓝轨上，层次很吵。候选都把报警改成“区间带/小珠/下轨标记”。</span></div>
+
+  <!-- current -->
+  <section class="row">
+    <div class="meta">
+      <div class="meta-top"><span class="no">00</span><span class="tagline current">现在线上</span></div>
+      <h2>当前实现</h2>
+      <p>灰色 6px 轨道 + 蓝色 6px 填充 + 浅蓝 6px buffer + 14px 白芯蓝边圆点；报警帧逐个画 <b>3×18px 红柱</b>。</p>
+      <p class="src">来源：本项目 <span style="font-family:var(--mono)">style.css</span> / <span style="font-family:var(--mono)">task.js</span></p>
+      <div class="swatches"><span class="swatch" style="background:#dfe3e8"></span><span class="swatch" style="background:#2f6feb"></span><span class="swatch" style="background:#b9d4fb"></span><span class="swatch" style="background:#b42318"></span></div>
+    </div>
+    <div class="preview">
+      <div class="player-line"><span class="player-time"><b>00:05</b> / 00:11</span><span class="player-state">默认态 · 逐帧标记</span></div>
+      <div class="bar-demo current">
+        <div class="current-stage">
+          <div class="track current-track">
+            <div class="buffer" style="width:78%"></div>
+            <div class="fill" style="width:46%"></div>
+            <div class="range-marks" id="currentMarks"></div>
+            <div class="thumb" style="left:46%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="legend"><span><i class="l-fill"></i>已播放</span><span><i class="l-buf"></i>已处理</span><span><i class="l-alert"></i>报警帧（63 根红柱）</span><span class="l-hover">每根红柱 = 1 帧</span></div>
+    </div>
+  </section>
+
+  <!-- 01 -->
+  <section class="row">
+    <div class="meta">
+      <div class="meta-top"><span class="no">01</span><span class="tagline ref">参考：YouTube</span><span class="tagline rec">推荐</span></div>
+      <h2>Hover Expand<br />悬浮展开极简条</h2>
+      <p>4px 细轨，hover 时加粗到 6px；圆点只在 hover 出现；报警区间合并成红色短带，时间气泡跟随。最接近成熟视频站。</p>
+      <p class="src">素材：<a href="https://codepen.io/alexdevero/pen/KXdYKo">CodePen · Custom HTML5 Video Player</a>、<a href="https://codepen.io/deepakkarki/pen/EREbrX">CodePen · Video Player</a>；参考 YouTube 播放器。</p>
+      <div class="swatches"><span class="swatch" style="background:#dfe5ec"></span><span class="swatch" style="background:#2f6feb"></span><span class="swatch" style="background:#d6e5ff"></span><span class="swatch" style="background:#e5484d"></span></div>
+    </div>
+    <div class="preview">
+      <div class="player-line"><span class="player-time"><b>00:05</b> / 00:11</span><span class="player-state">hover 态展示 · 轨道 6px / 圆点 14px</span></div>
+      <div class="bar-demo yt">
+        <div class="yt-stage">
+          <div class="track" style="top:0">
+            <div class="buffer" style="width:78%"></div>
+            <div class="fill" style="width:46%"></div>
+            <div class="range-marks" id="ytMarks"></div>
+            <div class="thumb" style="left:46%"></div>
+          </div>
+          <div class="bubble" style="left:46%">00:05 · 帧 125</div>
+        </div>
+      </div>
+      <div class="legend"><span><i class="l-fill"></i>已播放</span><span><i class="l-buf"></i>已处理</span><span><i class="l-alert"></i>报警区间</span><span class="l-hover">默认 4px，hover 6px；默认隐藏圆点</span></div>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="row">
+    <div class="meta">
+      <div class="meta-top"><span class="no">02</span><span class="tagline ref">开源：Plyr</span></div>
+      <h2>Plyr Clean<br />圆点 + 胶囊轨</h2>
+      <p>5px 圆角轨 + 13px 白芯蓝边 thumb；buffer / 进度 / 报警 marker 都在轨内；和现结构最接近，改动量最小，稳妥。</p>
+      <p class="src">素材：<a href="https://github.com/sampotts/plyr">Plyr</a>（MIT；仓库已标注 deprecated，仅参考其 scrubber 结构，<a href="https://raw.githubusercontent.com/sampotts/plyr/master/src/sass/components/progress.scss">progress.scss</a>）。</p>
+      <div class="swatches"><span class="swatch" style="background:#dfe5ec"></span><span class="swatch" style="background:#3d7df4"></span><span class="swatch" style="background:#c9dcfa"></span><span class="swatch" style="background:#d33d43"></span></div>
+    </div>
+    <div class="preview">
+      <div class="player-line"><span class="player-time"><b>00:05</b> / 00:11</span><span class="player-state">默认态 · 轨 5px / thumb 13px</span></div>
+      <div class="bar-demo plyr">
+        <div class="plyr-stage">
+          <div class="track">
+            <div class="buffer" style="width:78%"></div>
+            <div class="fill" style="width:46%"></div>
+            <div class="range-marks" id="plyrMarks"></div>
+            <div class="thumb" style="left:46%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="legend"><span><i class="l-fill"></i>已播放</span><span><i class="l-buf"></i>已处理</span><span><i class="l-alert"></i>报警区间 marker</span><span class="l-hover">结构最接近现有实现</span></div>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="row">
+    <div class="meta">
+      <div class="meta-top"><span class="no">03</span><span class="tagline ref">开源：Video.js</span><span class="tagline rec">推荐</span></div>
+      <h2>Video.js YT Skin<br />增长轨 + 时间气泡</h2>
+      <p>3→7px 的 hover 增长轨；红色报警区间直接嵌进 track，播放/缓冲/报警三层一眼可读；时间气泡显示帧号。</p>
+      <p class="src">素材：<a href="https://github.com/videojs/video.js">Video.js</a>（Apache-2.0）、<a href="https://github.com/paidless/videojs-yt-style">videojs-yt-style</a>（YouTube 风格 skin，许可证以仓库为准）。</p>
+      <div class="swatches"><span class="swatch" style="background:#e3e8ef"></span><span class="swatch" style="background:#2f6feb"></span><span class="swatch" style="background:#cddffb"></span><span class="swatch" style="background:#df3f46"></span></div>
+    </div>
+    <div class="preview">
+      <div class="player-line"><span class="player-time"><b>00:05</b> / 00:11</span><span class="player-state">hover 态展示 · 轨 7px / thumb 15px</span></div>
+      <div class="bar-demo vjs">
+        <div class="vjs-stage">
+          <div class="track">
+            <div class="buffer" style="width:78%"></div>
+            <div class="fill" style="width:46%"></div>
+            <div class="range-marks" id="vjsMarks"></div>
+            <div class="thumb" style="left:46%"></div>
+          </div>
+          <div class="bubble" style="left:46%">00:05 · 帧 125</div>
+        </div>
+      </div>
+      <div class="legend"><span><i class="l-fill"></i>已播放</span><span><i class="l-buf"></i>已处理</span><span><i class="l-alert"></i>报警区间嵌轨</span><span class="l-hover">轨道 hover 增长；适合做时间气泡</span></div>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section class="row">
+    <div class="meta">
+      <div class="meta-top"><span class="no">04</span><span class="tagline ref">素材：Uiverse / Dribbble</span></div>
+      <h2>Capsule Gradient<br />胶囊渐变 + 软圆点</h2>
+      <p>10px 胶囊轨、蓝色渐变填充、带内阴影的轨道、18px 软圆点；报警区间做成红色胶囊段。视觉最有设计感，但装饰性最强。</p>
+      <p class="src">素材：<a href="https://uiverse.io/Stavros2410/wet-duck-69">Uiverse · range slider</a>（MIT）、<a href="https://dribbble.com/shots/14076634-DailyUI-057-Video-Player">Dribbble · DailyUI #057</a>（仅视觉参考）。</p>
+      <div class="swatches"><span class="swatch" style="background:#e4eaf2"></span><span class="swatch" style="background:linear-gradient(90deg,#4d8dff,#1f57c4)"></span><span class="swatch" style="background:#c3d9fb"></span><span class="swatch" style="background:#ed565c"></span></div>
+    </div>
+    <div class="preview">
+      <div class="player-line"><span class="player-time"><b>00:05</b> / 00:11</span><span class="player-state">默认态 · 胶囊轨 10px / thumb 18px</span></div>
+      <div class="bar-demo capsule">
+        <div class="capsule-stage">
+          <div class="track">
+            <div class="buffer" style="width:78%"></div>
+            <div class="fill" style="width:46%"></div>
+            <div class="range-marks" id="capsuleMarks"></div>
+            <div class="thumb" style="left:46%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="legend"><span><i class="l-fill"></i>已播放</span><span><i class="l-buf"></i>已处理</span><span><i class="l-alert"></i>报警胶囊段</span><span class="l-hover">最“有设计感”；注意别过度装饰</span></div>
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section class="row">
+    <div class="meta">
+      <div class="meta-top"><span class="no">05</span><span class="tagline ref">灵感：Calm View / Media Player1</span></div>
+      <h2>Minimal Dual Rail<br />细轨 + 下轨报警带</h2>
+      <p>3px 主轨 + 下方独立 2px 红色报警带；小圆点只在 hover 出现；时间气泡轻量。最克制，适合“分析工具”而不是娱乐播放器。</p>
+      <p class="src">灵感：<a href="https://contra.com/p/rO2bobOo-calm-view-minimal-videojs-skin">Contra · Calm View Video.js skin</a>、<a href="https://dribbble.com/shots/1593941-Media-Player1/">Dribbble · Media Player1</a>（视觉参考，非代码）。</p>
+      <div class="swatches"><span class="swatch" style="background:#dde5ee"></span><span class="swatch" style="background:#2f6feb"></span><span class="swatch" style="background:#cfe2ff"></span><span class="swatch" style="background:#dc4b51"></span></div>
+    </div>
+    <div class="preview">
+      <div class="player-line"><span class="player-time"><b>00:05</b> / 00:11</span><span class="player-state">hover 态展示 · 主轨 4px / 报警带 2px</span></div>
+      <div class="bar-demo rail">
+        <div class="rail-stage">
+          <div class="rail-wrap">
+            <div class="track" style="width:100%">
+              <div class="buffer" style="width:78%"></div>
+              <div class="fill" style="width:46%"></div>
+              <div class="range-marks" id="railMarks"></div>
+              <div class="thumb" style="left:46%"></div>
+            </div>
+            <div class="bubble" style="left:46%">00:05 · 帧 125</div>
+          </div>
+        </div>
+      </div>
+      <div class="legend"><span><i class="l-fill"></i>已播放</span><span><i class="l-buf"></i>已处理</span><span><i class="l-alert"></i>下轨报警区间</span><span class="l-hover">最克制；hover 才显圆点</span></div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <b>素材来源与使用说明：</b>本页条形是按上述开源组件/视觉参考，在项目现有配色（#2f6feb / #cfe2ff / #e5484d）下重绘的选型预览，未直接复制第三方代码。Plyr 为 MIT；Video.js 为 Apache-2.0；CodePen / Uiverse / Dribbble 页面仅作参考，具体以原页面许可证为准；正式实现时优先借鉴结构与交互，不整段搬运。
+    <div class="links">
+      <a href="https://github.com/sampotts/plyr">Plyr</a>
+      <a href="https://github.com/videojs/video.js">Video.js</a>
+      <a href="https://github.com/paidless/videojs-yt-style">videojs-yt-style</a>
+      <a href="https://codepen.io/alexdevero/pen/KXdYKo">CodePen · Custom HTML5 Video Player</a>
+      <a href="https://codepen.io/deepakkarki/pen/EREbrX">CodePen · Video Player</a>
+      <a href="https://uiverse.io/Stavros2410/wet-duck-69">Uiverse · range slider</a>
+      <a href="https://dribbble.com/shots/14076634-DailyUI-057-Video-Player">Dribbble · DailyUI #057</a>
+      <a href="https://dribbble.com/shots/1593941-Media-Player1/">Dribbble · Media Player1</a>
+    </div>
+    <div class="small" style="margin-top:6px">共性改动：① 报警帧按连续区间合并（不再一帧一根红柱）；② 轨道变细、buffer 降低对比；③ hover 时显示 thumb / 时间气泡；④ 保留点击/拖动跳看、已处理区间、报警帧标记、悬停帧预览。</div>
+  </div>
+</div>
+
+<script>
+  const TOTAL = 273;
+  const ALERT_RANGES = [[5, 55], [57, 57], [59, 67]];
+  const pct = (f) => (Math.max(0, Math.min(TOTAL, f)) / TOTAL) * 100;
+
+  // current: one tick per alert frame (what the app does now)
+  const cur = document.getElementById('currentMarks');
+  let html = '';
+  for (const [a, b] of ALERT_RANGES) {
+    for (let f = a; f <= b; f++) html += `<span style="left:${pct(f).toFixed(3)}%"></span>`;
+  }
+  cur.innerHTML = html;
+
+  // candidates: merged alert intervals
+  function rangeMarks(id, rounded = false) {
+    const el = document.getElementById(id);
+    el.innerHTML = ALERT_RANGES.map(([a, b]) => {
+      const left = pct(a);
+      const right = pct(b);
+      const w = Math.max(0.55, right - left);
+      return `<span style="left:${left.toFixed(3)}%;width:${w.toFixed(3)}%"></span>`;
+    }).join('');
+  }
+  rangeMarks('ytMarks');
+  rangeMarks('plyrMarks');
+  rangeMarks('vjsMarks');
+  rangeMarks('capsuleMarks');
+  rangeMarks('railMarks');
+</script>
+</body>
+</html>
