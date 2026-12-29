@@ -348,7 +348,14 @@
       if (!slider) return;
       const g = groups[idx];
       const now = row.querySelector('.scrub-now');
+      const setScrubPct = () => {
+        const max = Number(slider.max) || 0;
+        const pct = max > 0 ? (Number(slider.value) / max) * 100 : 0;
+        slider.style.setProperty('--scrub-pct', `${Math.max(0, Math.min(100, pct))}%`);
+      };
+      setScrubPct();
       slider.addEventListener('input', () => {
+        setScrubPct();
         const f = g.frames[Number(slider.value)];
         if (!f) return;
         if (now) now.textContent = '帧 ' + f.frame_index;

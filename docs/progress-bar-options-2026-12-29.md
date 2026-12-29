@@ -29,14 +29,20 @@
 - 报警区间：`renderSeekMarks()` 用 `groupConsecutive(hot, stride)` 合并，每段一条 5px 红色圆角带；任务 207 的 8–63 为 1 段，任务 205 的 5–55 / 57 / 59–67 为 3 段；
 - 保留：点击/拖动跳看、buffer 限制、报警帧标记、悬停预览、帧号/时间。
 
+## 右侧帧数滑块同步
+
+- “报警帧 / 全部处理帧”的 `<input type="range" class="frame-scrub">` 改为同款 5px 圆角轨 + 13px 白芯蓝边 thumb + 蓝色已选填充；
+- `bindScrubbers()` 在初始化/`input` 时用 `--scrub-pct` 更新已选比例；WebKit 用渐变轨道，Firefox 用 `::-moz-range-progress`；保留原生 range 键盘/拖动/悬停预览；
+- 实测报警帧条键盘 End：帧 8 → 帧 63，填充/当前帧号/底部进度同步。
+
 ## 验证
 
 - 任务 207：报警区间 8–63 显示为 1 条红带；点击进度条 61% → 00:06 / 帧 169，圆点与蓝填充同步，悬停预览显示 00:06 / 帧 169；
-- `node --check task.js` 通过；缓存 `v=20261229a`。
+- `node --check task.js` 通过；缓存 `v=20261229b`。
 
 ## 涉及文件
 
 - `frontend/app/pages/task.js`（`renderSeekMarks`、`#seekMarks` 改为空容器）
 - `frontend/app/style.css`（`.seek` 系列）
 - `docs/progress-bar-options-2026-12-29.html` / `.png`
-- 缓存：`frontend/app/*.html` 统一 `v=20261229a`
+- 缓存：`frontend/app/*.html` 统一 `v=20261229b`

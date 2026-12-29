@@ -1,7 +1,7 @@
 # 前端问题修复记录（2026-12-27 · 最终归并版）
 
 - 分支：`feature/predictive-roi-tracking`
-- 前端缓存版本：`v=20261229a`（修改静态资源后需 `Ctrl+F5`）
+- 前端缓存版本：`v=20261229b`（修改静态资源后需 `Ctrl+F5`）
 - 本地服务：Web `http://127.0.0.1:17880`，API `http://127.0.0.1:17800`
 - 环境：本机 RTX 4050 + Docker
 
@@ -490,12 +490,12 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 涉及文件：
   - `frontend/app/pages/home.js`
   - `frontend/app/pages/alerts.js`
-  - HTML 静态资源统一 `v=20261229a`
+  - HTML 静态资源统一 `v=20261229b`
 
 **验证**
-- 临时将报警 238 置为未确认，打开 `home.html?v=20261229a#secAlerts`，卡片显示“未确认 + 确认”按钮；
+- 临时将报警 238 置为未确认，打开 `home.html?v=20261229b#secAlerts`，卡片显示“未确认 + 确认”按钮；
 - 点击确认后约 180ms：出现 toast“已确认”，卡片原地显示“已确认”，无“加载中…”，没有整块列表重绘；
-- 页面地址保持 `home.html?v=20261229a#secAlerts`；测试后报警 238 恢复为已确认（与测试前一致）；
+- 页面地址保持 `home.html?v=20261229b#secAlerts`；测试后报警 238 恢复为已确认（与测试前一致）；
 - `alerts.js` 使用同样的原地更新逻辑。
 
 **关键提交**
@@ -520,10 +520,10 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 侧栏只保留“运行中任务 N”；有任务运行时附“暂不可保存”；
 - 修改后仍显示“已修改”和“未保存修改”数量；保存/恢复默认/引擎切换/错误校验行为不变；
 - 涉及：`frontend/app/settings.html`、`frontend/app/pages/settings.js`、`frontend/app/style.css`；
-- 缓存统一 `v=20261229a`。
+- 缓存统一 `v=20261229b`。
 
 **验证**
-- 打开 `settings.html?v=20261229a`：页顶无副标题、无页脚说明、无只读运行环境条、无分组描述、无字段帮助/默认值常驻文字；
+- 打开 `settings.html?v=20261229b`：页顶无副标题、无页脚说明、无只读运行环境条、无分组描述、无字段帮助/默认值常驻文字；
 - 字段 hover 可看到说明 + 默认值；
 - 引擎切换、保存、恢复默认、运行中任务提示仍正常。
 
@@ -551,11 +551,16 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - **报警标记按连续区间合并**：不再每个报警帧一根红柱，而是每段 `[first_frame_ts_ms, last_frame_ts_ms]` 画一条 5px 红色圆角区间带；任务 205 的 5–55 / 57 / 59–67 变为 3 段，任务 207 的 8–63 变为 1 段；
 - `renderSeekMarks(hot)` 使用现有 `groupConsecutive(hot, stride)` 归并；区间带保留 `title`（如“报警帧 8–63（56 帧）”）；
 - 保留：点击/拖动跳看、已处理 buffer 限制、报警帧区间标记、悬停帧预览、当前时间/帧号。
+- **右侧帧数跳转条同步**：
+  - “报警帧 / 全部处理帧”的原生 `<input type="range" class="frame-scrub">` 改为同款视觉：5px 圆角轨、蓝色已选填充、13px 白芯蓝边 thumb、hover/focus 光圈；
+  - 通过 CSS 变量 `--scrub-pct` 在 `input` 时更新已选比例（WebKit 用渐变轨道；Firefox 用 `::-moz-range-progress`）；
+  - 保留原生 range 的键盘/拖动/悬停预览能力；右侧当前帧号 `帧 N` 同步。
 
 **验证**
 - 任务 207：报警帧 8–63 合并成 1 段红色区间带，不再有 56 根红柱；
 - 点击进度条 61%：跳到 00:06 / 帧 169，圆点移动、蓝填充到圆点、红色区间仍准确；悬停预览仍显示 00:06 / 帧 169；
-- `node --check task.js` 通过；缓存 `v=20261229a`。
+- 右侧报警帧滑条键盘 End：从帧 8 → 帧 63，蓝色填充跟随、右侧当前帧号更新为“帧 63”，底部进度同步跳到 00:02 / 帧 63；
+- `node --check task.js` 通过；缓存 `v=20261229b`。
 
 ---
 
@@ -575,7 +580,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 | `frontend/app/assets/round-pushpin.LICENSE.txt` | Twemoji 素材 CC-BY 4.0 许可说明 |
 | `frontend/app/assets/back-arrow-bold.svg` | Phosphor ArrowLeft Bold 返回按钮图标（MIT） |
 | `frontend/app/assets/back-arrow-bold.LICENSE.txt` | Phosphor 素材 MIT 许可说明 |
-| `frontend/app/*.html` | 静态资源缓存统一 `v=20261229a` |
+| `frontend/app/*.html` | 静态资源缓存统一 `v=20261229b` |
 
 ### 13.2 后端接口最终增量
 
