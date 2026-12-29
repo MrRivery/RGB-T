@@ -11,6 +11,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     DateTime,
     Double,
     ForeignKey,
@@ -50,6 +51,8 @@ class DetectTask(Base, TimestampMixin):
     )
     # 选择原因必须持久化：自动回退不能静默（需求 §3.5）
     decision_reason: Mapped[str | None] = mapped_column(String(512))
+    # 自动/手动选择的原始统计证据（JSON：亮度/对比度/清晰度、阈值、采样帧数）
+    decision_evidence: Mapped[str | None] = mapped_column(Text)
 
     # 双模态输出统一到哪个坐标系（需求 FR-07 要求"说明参考模态"）
     ref_modality: Mapped[ReferenceModality] = mapped_column(
@@ -124,6 +127,13 @@ class Detection(Base):
     y1: Mapped[float] = mapped_column(Double, nullable=False)
     x2: Mapped[float] = mapped_column(Double, nullable=False)
     y2: Mapped[float] = mapped_column(Double, nullable=False)
+
+    # ---- 轨迹门控标记（用于历史回放/前端区分 tentative/static/confirmed）----
+    track_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    track_state: Mapped[str] = mapped_column(String(16), nullable=False, default="", server_default="")
+    alert_allowed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
 
     ref_modality: Mapped[ReferenceModality] = mapped_column(
         SAEnum(ReferenceModality, name="reference_modality", native_enum=False, length=16),

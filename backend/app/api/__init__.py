@@ -6,7 +6,7 @@
 
 from fastapi import APIRouter
 
-from app.api import alerts, auth, media, regions, tasks, ws
+from app.api import alerts, auth, media, regions, settings, tasks, ws
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(auth.router)
@@ -14,6 +14,7 @@ api_router.include_router(media.router)
 api_router.include_router(regions.router)
 api_router.include_router(tasks.router)
 api_router.include_router(alerts.router)
+api_router.include_router(settings.router)
 # WebSocket 也在 /api 下：/api/ws/tasks/{task_id}
 api_router.include_router(ws.router)
 

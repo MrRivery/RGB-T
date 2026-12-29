@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>返回列表按钮 · 素材与样式候选</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#eef2f6;color:#0f172a;font-family:"Microsoft YaHei","Segoe UI",sans-serif}
+.wrap{width:1180px;margin:0 auto;padding:26px 26px 30px}
+h1{font-size:23px;margin:0 0 7px} .sub{font-size:12.5px;color:#64748b;line-height:1.8;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.opt{background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:14px 16px 15px;box-shadow:0 4px 14px rgba(15,23,42,.04)}
+.opt-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.opt-name{font-size:14px;font-weight:700} .opt-src{font-size:10.5px;color:#94a3b8;line-height:1.5;text-align:right}
+.mock{background:linear-gradient(135deg,#eef5fc,#f8fafc);border:1px solid #e2e8f0;border-radius:11px;padding:14px 15px;min-height:120px}
+.old{font-size:13px;color:#64748b;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+.btns{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.b{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:700;text-decoration:none;line-height:1;cursor:default;border:1px solid transparent}
+.b img{width:19px;height:19px;display:block;flex:0 0 auto}
+.b.lucide{background:#fff;border-color:#cbd5e1;color:#334155;box-shadow:0 3px 10px rgba(15,23,42,.08)}
+.b.ph{background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.26)}
+.b.tabler{background:#eff6ff;border-color:#bfdbfe;color:#0b5cad;box-shadow:0 2px 8px rgba(14,165,233,.08)}
+.b.iconpark{gap:6px;background:transparent;color:#1e3a5f;padding-left:0}
+.b.iconpark .ico{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#e0f2fe;border:1px solid #bae6fd}
+.b.iconpark img{width:17px;height:17px}
+.b.tw-back{background:#fff;border-color:#fecaca;color:#7f1d1d;box-shadow:0 3px 12px rgba(239,68,68,.11)}
+.b.tw-back img{width:25px;height:25px}
+.b.tw-left{background:#fff7ed;border-color:#fed7aa;color:#7c2d12}
+.b.tw-left img{width:22px;height:22px}
+.opt-note{font-size:11px;color:#64748b;line-height:1.65;margin-top:8px}
+.old-wrap{display:flex;align-items:center;gap:10px}
+.badge-old{font-size:10px;background:#e2e8f0;color:#64748b;border-radius:99px;padding:2px 7px}
+.foot{margin-top:16px;background:#0f172a;color:#e2e8f0;border-radius:14px;padding:13px 17px;font-size:12px;line-height:1.8}
+.foot b{color:#fff}.foot a{color:#93c5fd}
+.sites{margin-top:12px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;font-size:11.5px;color:#64748b;line-height:1.9}
+.sites b{color:#334155}
+</style></head><body><div class="wrap">
+<h1>返回列表按钮 · 素材与样式候选</h1>
+<div class="sub">目标：让“返回列表”在任务详情页更醒目，同时不破坏现有浅色卡片风格。按钮图标均来自现成开源图标/素材，不是手绘。下方可在浏览器里直接预览；选出编号后再落到页面。</div>
+<div class="grid">
+
+<div class="opt">
+  <div class="opt-head"><span class="opt-name">现在的样子</span><span class="opt-src">frontend/app/pages/task.js 当前</span></div>
+  <div class="mock"><div class="old-wrap"><a class="old">← 返回列表</a><span class="badge-old">普通文字链接</span></div></div>
+  <div class="opt-note">没有边框、没有底色，和正文层级接近，确实不醒目。</div>
+</div>
+
+<div class="opt">
+  <div class="opt-head"><span class="opt-name">01 · Lucide ArrowLeft（描边胶囊）</span><span class="opt-src">Lucide · ISC<br>iconify.design/lucide/arrow-left</span></div>
+  <div class="mock"><a class="b lucide"><img src="back-button-candidates/lucide-arrow-left.svg" alt="">返回列表</a></div>
+  <div class="opt-note">最稳妥：中性白底 + 细边框 + 轻阴影，左箭头；不抢标题，但明显是可点击按钮。</div>
+</div>
+
+<div class="opt">
+  <div class="opt-head"><span class="opt-name">02 · Phosphor ArrowLeft Bold（蓝色主按钮）</span><span class="opt-src">Phosphor · MIT<br>iconify.design/ph/arrow-left-bold</span></div>
+  <div class="mock"><a class="b ph"><img src="back-button-candidates/phosphor-arrow-left-bold.svg" alt="">返回列表</a></div>
+  <div class="opt-note">最醒目：蓝底白字 + 实心箭头 + 蓝色投影；适合希望用户第一眼看到“返回”的场景。</div>
+</div>
+
+<div class="opt">
+  <div class="opt-head"><span class="opt-name">03 · Tabler LayoutList（列表语义）</span><span class="opt-src">Tabler Icons · MIT<br>iconify.design/tabler/layout-list</span></div>
+  <div class="mock"><a class="b tabler"><img src="back-button-candidates/tabler-layout-list.svg" alt="">返回列表</a></div>
+  <div class="opt-note">用“列表”图标强调目的地是列表页，而不是单纯后退；浅蓝底按钮，和现有浅色主题最搭。</div>
+</div>
+
+<div class="opt">
+  <div class="opt-head"><span class="opt-name">04 · IconPark Left（圆形图标 + 文字）</span><span class="opt-src">IconPark · Apache-2.0<br>iconify.design/icon-park-outline/left</span></div>
+  <div class="mock"><a class="b iconpark"><span class="ico"><img src="back-button-candidates/iconpark-left.svg" alt=""></span>返回列表</a></div>
+  <div class="opt-note">圆形图标底 + 无边框文字，层级比 01 轻、比现在重；适合想要“轻量但醒目”的版本。</div>
+</div>
+
+<div class="opt">
+  <div class="opt-head"><span class="opt-name">05 · Twemoji 🔙 BACK arrow（彩色素材）</span><span class="opt-src">Twemoji · CC-BY 4.0<br>U+1F519</span></div>
+  <div class="mock"><a class="b tw-back"><img src="back-button-candidates/twemoji-back-arrow.svg" alt="">返回列表</a></div>
+  <div class="opt-note">彩色 emoji 图标与报警卡片的 Twemoji 图钉风格一致；最活泼，适合想要更有识别度的视觉。</div>
+</div>
+
+<div class="opt">
+  <div class="opt-head"><span class="opt-name">06 · Twemoji ⬅️ left arrow（彩色素材）</span><span class="opt-src">Twemoji · CC-BY 4.0<br>U+2B05</span></div>
+  <div class="mock"><a class="b tw-left"><img src="back-button-candidates/twemoji-left-arrow.svg" alt="">返回列表</a></div>
+  <div class="opt-note">比 05 更通用、更接近常见返回箭头；暖色浅底，和 Twemoji 图钉/现有页面都能搭。</div>
+</div>
+
+</div>
+<div class="foot"><b>我的建议：</b>如果要“醒目但不抢戏”选 <b>01 或 03</b>；如果要第一眼最强选 <b>02</b>；如果喜欢报警卡片 Twemoji 图钉那种彩色素材风格，选 <b>05 或 06</b>。不只是换图标：建议同时加圆角胶囊、边框/底色和轻阴影，否则图标再大也还是弱。<br>素材网站：<a href="https://icon-sets.iconify.design/">Iconify</a> · <a href="https://lucide.dev/icons/">Lucide</a> · <a href="https://phosphoricons.com/">Phosphor</a> · <a href="https://tabler.io/icons">Tabler</a> · <a href="https://iconpark.oceanengine.com/official">IconPark</a> · <a href="https://www.iconfont.cn/">Iconfont 阿里巴巴</a> · <a href="https://www.flaticon.com/">Flaticon</a> · <a href="https://www.freepik.com/">Freepik</a> · <a href="https://icons8.com/icons">Icons8</a> · <a href="https://openmoji.org/library/">OpenMoji</a></div>
+<div class="sites"><b>候选素材位置：</b>docs/back-button-candidates/（已下载原始 SVG，可直接在浏览器打开或给设计同学看）</div>
+</div></body></html>

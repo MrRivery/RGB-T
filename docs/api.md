@@ -455,6 +455,34 @@ pending ──► running ──► succeeded
 > 需求 §3.3：**导出里的时间和状态表达必须和页面一致**。中文化转换只做一次，
 > 封装成公共函数，别在页面和导出里各写一套。
 
+### 8.3 前端展示附加字段（2026-12-27）
+
+`GET /api/alerts` 列表项与 `GET /api/alerts/{id}` 详情额外返回以下**只读展示字段**
+（接口层实时补齐，不在 `alerts` 表中，不需要迁移；导出列不变）：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `region_name` | string \| null | 告警命中区域名称 |
+| `region_shape_type` | string \| null | 区域形状：`polygon` / `rect` 等 |
+| `region_points` | `[[x,y],...]` \| null | 区域归一化顶点/角点 |
+| `bbox` | `[x1,y1,x2,y2]` \| null | 触发告警的检测框（归一化） |
+| `bbox_score` | float \| null | 检测框置信度 |
+| `bbox_class` | string \| null | 检测类别（如 `drone`） |
+| `track_id` | int \| null | 告警检测所属 track |
+| `track_points` | `[[cx,cy],...]` \| null | 告警帧所在轨迹段、从开始到告警帧的归一化中心点（前端兜底用） |
+| `media_name` | string \| null | 来源文件名 |
+| `media_width` / `media_height` | int \| null | 原视频宽高；前端报警卡片轨迹 SVG 用其比例 |
+
+说明：
+
+- `track_points` 只含**当前告警轨迹段到告警帧**，用于兜底；
+- 报警卡片的“全部轨迹分布”由前端按 `task_id` 去重调用
+  `GET /api/detect-tasks/{id}/detections` 后，用 `track_id / track_state` 重建；
+- 该接口返回的轨迹相关字段为：`track_id`、`track_state`、`alert_allowed`、`ref_modality`
+  （`track_score` 仅内部/WS 使用，不在该接口返回）；
+- 轨迹字段落库 migration：`backend/alembic/versions/a1f2c3d4e5f6_add_track_fields.py`；
+- 本次前端增强不新增轨迹接口，不改模型，不改导出列。
+
 ---
 
 ## 9. 权限矩阵
@@ -607,7 +635,69 @@ const url = URL.createObjectURL(await res.blob());
 
 ---
 
-## 12. 变更记录
+## 13. 高级设置 `/api/settings`（仅 admin）
+
+管理员高级设置页使用；普通用户 403。参数注册表、默认值、校验与持久化见
+`docs/advanced-settings.md`。
+
+### 13.1 `GET /api/settings/advanced`
+
+返回：
+
+```json
+{
+  "engine": {
+    "current": "result",
+    "default": "result",
+    "options": [
+      {"id": "result", "name": "结果级融合", "available": true, "badge": "当前启用"},
+      {"id": "feature", "name": "特征级融合 · OAFA-lite", "available": true, "badge": "可切换"}
+    ],
+    "feature_level": {
+      "status": "available",
+      "available": true,
+      "weights_present": true,
+      "checkpoint": "/app/ml/weights/oafa_lite_ep1.pt",
+      "reason": "OAFA-lite 特征级融合已接入……",
+      "requirements": []
+    }
+  },
+  "groups": [
+    {"id": "fusion", "title": "结果级融合", "fields": [
+      {"key": "fusion_candidate_confidence", "type": "float", "value": 0.01, "default": 0.01, "min": 0.001, "max": 0.5, "help": "……"}
+    ]}
+  ],
+  "meta": {
+    "running_tasks": 0,
+    "updated_at": "2026-12-27T17:05:01+08:00",
+    "readonly": [{"label": "检测后端", "value": "ultralytics"}],
+    "effect": "保存后对新任务/重跑任务生效；已完成任务不重算；有排队/运行中任务时不能保存。"
+  }
+}
+```
+
+当前 5 个分组 / 36 项：结果级融合 9、自适应模态选择 11、轨迹与运动门控 11、告警与区域 3、检测基础 2；另有 `fusion_engine`（result / feature）通过引擎卡片切换。
+
+### 13.2 `PUT /api/settings/advanced`
+
+```json
+{"values": {"fusion_engine": "feature", "track_min_motion": 0.06, "track_motion_mode": "max"}}
+```
+
+- `values` 可只传要修改的字段（页面提交全量）；
+- 成功返回与 GET 相同结构；保存到 `/data/uploads/settings/advanced.json`，API 重启后恢复；
+- `fusion_engine` 只接受 `result` / `feature`；特征级权重未就绪时切 `feature` 返回 `422 INVALID_SETTINGS`；
+- 结果级与特征级共用 tracker / 区域侵入 / 告警归并参数；特征级只在 pipeline 使用 `fusion` 模式时生效；
+- `422 INVALID_SETTINGS`：未知字段、类型/范围错误、或
+  `selector_conf_threshold > selector_conf_high`、`fusion_candidate_confidence > default_confidence`；
+- `409 TASKS_RUNNING`：存在 pending/running 任务时拒绝保存；
+- `403 FORBIDDEN_NOT_OWNER`：非管理员；
+- 修改 `default_confidence` / `default_iou` / `fusion_candidate_confidence` 会清空检测器缓存，下一任务按新值重建；
+- 保存后对新任务 / 重跑任务生效；已完成任务不重算；任务 `decision_evidence.fusion_engine` 记录本次引擎（任务 207 为 `feature`）。
+
+---
+
+## 14. 变更记录
 
 | 版本 | 日期 | 变更 |
 |---|---|---|

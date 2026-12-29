@@ -3,6 +3,7 @@
 > **版本** v0.1（初版，供组内讨论） · **整理日期** 2026-11-16
 > **面向读者** 小组全体成员（3 人）
 > **依据文档** 《实习选题表》（指导老师：谢今 副教授）、《项目需求说明书 V1.0》（2026-10-20）
+> **当前结构** [docs/project-structure.md](docs/project-structure.md)（2026-12-29 整理）
 
 ---
 
@@ -302,109 +303,73 @@ else:                     mode = rgb,    reason="光照与质量正常，用可�
 
 ---
 
-## 8. 建议的仓库结构
+## 8. 仓库结构（当前）
 
-```
+> 2026-12-29 整理版；详细模块职责、后端主链路、前端页面和文档地图见 [docs/project-structure.md](docs/project-structure.md)。
+
+```text
 uav-alert-system/
-├── README.md
-├── docker-compose.yml        # 一键起 db + api（见 docs/docker-dev.md）
-├── .env.example              # 复制成 .env 用；.env 不进仓库
-├── docker/
-│   ├── backend.Dockerfile    # 后端 API（CPU）
-│   ├── ml.Dockerfile         # 训练/推理（CUDA）
-│   └── web.Dockerfile        # 前端（可选）
-├── backend/                  # FastAPI
-│   ├── requirements.txt
-│   ├── alembic.ini           # 数据库迁移配置
-│   ├── alembic/versions/     # 迁移脚本（已生成首个 init schema）
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── core/             # 配置、安全(JWT)、鉴权依赖、错误类型
-│   │   ├── db/               # Base / 会话
-│   │   ├── models/           # ORM 模型（7 张表，见 docs/database.md）
-│   │   ├── api/              # auth / media / regions / tasks / alerts（已实现）
-│   │   ├── schemas/          # Pydantic 请求/响应
-│   │   ├── services/         # ★ 业务核心：selector / detector / intrusion / frames / pipeline / render
-│   │   └── scripts/          # seed_admin / smoke_test / e2e_test
-│   └── tests/
-├── frontend/                 # 前端
-│   ├── app/                  # ★ 独立前端（多页，宿主 17880）
-│   │   ├── index.html        # 入口跳转
-│   │   ├── login.html / register.html
-│   │   ├── upload.html       # 上传素材 + 划定警戒区域
-│   │   ├── tasks.html        # 检测任务列表
-│   │   ├── task.html         # 检测详情（播放/进度/区域轮廓/报警标记/导出）
-│   │   ├── alerts.html       # 报警画廊
-│   │   ├── common.js         # 请求/鉴权/blob/格式化/顶栏
-│   │   ├── style.css
-│   │   └── pages/            # 每个页面各自的脚本
-│   └── mvp/                  # 早期 MVP 控制台（后端托管在 /ui）
-│       ├── index.html
-│       └── test/draw.test.js # 画框逻辑的无浏览器回归测试
-├── ml/                       # 算法（独立于 Web，可单独跑）
-│   ├── requirements.txt
-│   ├── datasets/
-│   │   ├── inspect_dataset.py   # ① 先探数据格式
-│   │   └── prepare_yolo.py      # ② 转 YOLO + 防泄漏划分
-│   ├── models/                  # rgb / ir / fusion（待建）
-│   ├── selector/                # 自适应策略（待建）
-│   ├── train.py                 # ③ 训练
-│   ├── evaluate.py              # ④ 评估（P/R/mAP + 耗时）
-│   └── infer.py                 # ⑤ 对外统一推理接口（backend 调用这里）
-├── data/                     # 数据集（不入库，.gitignore）
-├── docs/                     # 需求/设计/测试报告、实验记录
-│   ├── architecture.md       # ★ 后端分层与接手说明（组员先看这个）
-│   ├── frontend.md           # ★ 独立前端：页面/接口对应、注册冲突、两个技术坑
-│   ├── api.md                # 接口与业务约定（前后端并行开发的契约）
-│   ├── database.md           # 表结构与迁移
-│   ├── docker-dev.md         # 环境搭建
-│   ├── training.md           # 单模态检测实现流程
-│   └── handover-*.md         # 每日交接记录（最新一份先看）
-└── scripts/                  # 分帧、数据预处理等
+├── README.md                 项目说明（含历史背景/里程碑）
+├── docker-compose.yml        db + api + web；环境变量、GPU 配置
+├── .env / .env.example       本地环境 / 模板
+├── backend/                  FastAPI 后端
+│   ├── alembic/              数据库迁移
+│   ├── app/api/              路由：auth/media/regions/tasks/alerts/settings/ws
+│   ├── app/core/             配置、JWT、鉴权、错误
+│   ├── app/db/               SQLAlchemy Base/session
+│   ├── app/models/           ORM 模型
+│   ├── app/schemas/          Pydantic 请求/响应
+│   ├── app/services/         ★ pipeline、selector、detector、fusion、feature_detector、
+│   │                         tracker、intrusion、advanced_settings、frames、render 等
+│   ├── app/scripts/          seed / smoke / e2e / 回放 / tracker 实验脚本
+│   └── tests/                unittest（50 个）
+├── frontend/
+│   ├── app/                  ★ 主前端（多页、无构建；17880）
+│   │   ├── home/upload/tasks/task/alerts/settings/login/register.html
+│   │   ├── pages/*.js        每页脚本
+│   │   ├── common.js / config.js / style.css
+│   │   └── assets/ fonts/
+│   └── mvp/                  早期 MVP 控制台（/ui，保留）
+├── ml/                       模型与算法脚本
+│   ├── infer.py              单模态推理接口
+│   ├── oafa_lite.py          OAFA-lite 特征级融合
+│   ├── oafa_uavcb_*.py       UAV-CB 数据准备/训练/评测
+│   ├── train.py / evaluate.py / datasets/
+│   └── weights/              权重（*.pt 被 gitignore；见 docs/model-inventory）
+├── data/uploads/             运行时数据（media/frames/renders/settings/bench 等，不进 git）
+├── docs/                     契约、设计、实验、选型、修复记录（见 docs/project-structure.md §5）
+├── docker/                   backend/ml/web Dockerfile
+├── scripts/                  环境/镜像辅助脚本
+└── dist/                     旧离线镜像包（非运行依赖）
 ```
 
-**关键约定**：`ml/` 与 `backend/` 之间只通过一个稳定接口通信（输入：帧/视频 + 模式；输出：检测框 + 置信度 + 实际模式 + 原因 + 耗时）。接口先定，后面各自并行开发，互不阻塞。
+**关键约定**：`ml/` 对外通过 `infer.py` / `oafa_lite.py` 提供模型能力；后端服务不直接依赖 ultralytics 细节。`frontend/app` 只通过 `/api` 访问后端；`data/uploads` 与 `*.pt` 不入 git。
 
 ---
 
 ## 8.1 当前可运行状态
 
-**已经能端到端跑通**（模型用桩替代，检测逻辑真实）。现在有**两套前端**：
+当前已不是“检测用桩”的 MVP 状态：
+
+- 检测：AVID 域 YOLO11s 320 RGB/IR 权重；`auto` 自适应选模态，支持 `rgb` / `ir` / `fusion`；
+- 融合：**结果级融合（fuse_boxes）** 与 **OAFA-lite 特征级融合（fusion_engine=feature）** 均已接入；可在管理员高级设置页切换（当前持久化值为 feature）；
+- tracker：SimpleTracker + motion 门控（max/0.06）+ ghost 去重；告警按区域侵入 + 时间窗/距离归并；
+- 任务：异步线程池、WS 实时推送、重试/取消/恢复、标注视频导出；
+- 前端：主前端 8 个页面，包含上传/画框、任务播放器、Plyr Clean 进度条、帧区间滑块、轨迹叠加、报警卡片、高级设置；
+- 模型实验：AVID 单模态/融合/OAFA-lite holdout、UAV-CB OAFA-lite 训练与测试，汇总见 `docs/model-inventory-2026-12-24.md` 与 `docs/exp-oafa-lite-uavcb-2026-12-27.md`；
+- 当前缓存版本：`v=20261229c`。
+
+运行：
 
 ```powershell
 docker compose up -d                        # 后端 17800 + 数据库
 docker compose --profile web up -d          # 独立前端 17880
-
-# ① 独立前端（按《登录界面.docx》实现）：http://localhost:17880/
-#    登录/注册 + 检测任务列表 + 检测详情(播放/进度/报警标记) + 报警画廊
-# ② MVP 控制台（含上传与画框）：http://localhost:17800/ui/
 ```
 
-两套前端共用同一套后端接口。上传入口目前在 MVP 控制台里
-（业务界面文档未要求上传，见 `docs/frontend.md` §6）。
-
-接口文档：<http://localhost:17800/docs>
-
-| 能力 | 状态 |
-|---|---|
-| 登录 / JWT / 越权拦截 | ✅ |
-| 注册（受开关控制，默认关闭以符合 FR-01） | ✅ 见 `docs/frontend.md` §4 |
-| 上传图片或视频（可成对上传红外） | ✅ |
-| **自适应选模态**（亮度/对比度/清晰度 → rgb/ir/fusion） | ✅ 逻辑真实，阈值待标定 |
-| 手动模式校验（输入不匹配拒绝） | ✅ |
-| 分帧（stride 抽帧、原始帧号语义） | ✅ |
-| 区域绘制（归一化坐标）| ✅ |
-| 侵入判定（框中心 ∈ 区域） | ✅ |
-| 告警生成 / 归并 / 确认 | ✅ |
-| 帧级结果（含无目标帧） | ✅ |
-| 视频流播放与跳看（HTTP Range） | ✅ 需 H.264 编码 |
-| 检测模型 | ⚠️ **桩**，等训练完成后切 `DETECTOR_BACKEND=ultralytics` |
-| Excel 导出 / 用户管理 / 异步任务 | ❌ 未做，见 `docs/architecture.md` §6 |
-
-自测命令：
+接口文档：<http://127.0.0.1:17800/docs>；单测：
 
 ```powershell
-docker compose exec api python -m app.scripts.e2e_test
+docker compose exec -T api python -m unittest discover -s tests -p "test_*.py"
 ```
 
 ---

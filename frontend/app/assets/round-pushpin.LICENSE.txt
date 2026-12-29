@@ -1,0 +1,12 @@
+Twemoji — Round Pushpin (U+1F4CD)
+File: round-pushpin.svg
+
+Source:
+https://github.com/jdecked/twemoji/blob/main/assets/svg/1f4cd.svg
+
+Graphics license: CC-BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+
+Copyright 2020 Twitter, Inc and other contributors.
+Twemoji is an open-source emoji project; this asset is used unmodified
+as the alert location marker in the trajectory map.

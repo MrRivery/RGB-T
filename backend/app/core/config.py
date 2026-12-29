@@ -44,14 +44,38 @@ class Settings(BaseSettings):
     default_iou: float = 0.45
     default_imgsz: int = 640
 
+    # ---- 双模态结果级融合 ----
+    # 融合引擎：result＝结果级融合（当前线上）；feature＝OAFA-lite 特征级融合
+    fusion_engine: str = "result"
+    # 检测器先以较低候选阈值出框，融合后再按 default_confidence 输出；
+    # 这样跨模态只在一路弱时也能由另一路带起来，同时不把低分框暴露给告警。
+    fusion_candidate_confidence: float = 0.01
+    fusion_min_iou: float = 0.10
+    fusion_max_dist: float = 0.60       # 中心距离 / 框对角线；容忍 AVID 弱对齐
+    fusion_max_size_ratio: float = 2.5
+    fusion_dist_weight: float = 0.5
+    fusion_score_mode: str = "or"       # or / max / avg / boost
+    fusion_geometry: str = "rgb"        # rgb / wbf；弱对齐下用 RGB 几何更稳
+    fusion_post_nms: float = 0.50
+    fusion_boost: float = 0.10
+    # ---- 特征级融合 OAFA-lite（2026-12-27 从服务器接入）----
+    # 训练数据：AVID RGB/IR 320×256；两路使用 AVID 单模态权重初始化，加载
+    # oafa_holdout_s20261224_e8/ep1.pt（inner-val 选出的 holdout 模型）。
+    feature_ckpt: str = "/app/ml/weights/oafa_lite_ep1.pt"
+    feature_rgb_weights: str = "/app/ml/weights/avid_rgb_single_y11s_320.pt"
+    feature_ir_weights: str = "/app/ml/weights/avid_ir_single_y11s_320.pt"
+    feature_imgsz: int = 320
+
     # ---- 检测管线 ----
-    # 每个任务最多处理多少帧。帧会**均匀铺满整段视频**（见 services/frames.py），
-    # 不会被长视频拖死，但取值决定时间分辨率与响应时间：
-    #   100 帧 / 93 秒视频 -> 每 0.96 秒一个样本，同步请求约 35 秒
-    #   200 帧 / 93 秒视频 -> 每 0.48 秒一个样本，同步请求约 59 秒
-    # 取 100 是因为**检测目前是同步的**，59 秒已接近浏览器/反代的 60 秒超时线。
-    # 等后端同学把它改成异步（立刻返回 task_id + 前端轮询进度），可以再往上调。
-    max_process_frames: int = 100
+    # 每个任务最多处理多少帧。0 或负数表示**不限制**：按 media.frame_stride
+    # 处理完整段视频（stride=1 即逐帧）。
+    # 正数时仍按均匀铺满整段视频的逻辑（见 services/frames.py）。
+    max_process_frames: int = 0
+    # 单个任务的墙钟时间上限（秒）；0 / 负数 = 不限制。
+    # 逐帧 + 无帧数上限时建议在演示环境按需设置；到点后任务标记 timeout 并保留已处理结果。
+    task_timeout_s: float = 0.0
+    # 视频默认不逐帧落 JPEG（视频播放用 <video>，只需告警快照）；设 true 可恢复旧行为。
+    save_all_frames: bool = False
     # 推理后端：stub（假框，模型没训好时用）/ ultralytics（接真实权重）
     detector_backend: str = "stub"
     rgb_weights: str = ""
@@ -64,9 +88,34 @@ class Settings(BaseSettings):
     ir_imgsz: int = 640
     # 推理设备："0" = 第一块 GPU；"cpu" = 纯 CPU。
     # 容器里没有 GPU 时必须设 cpu，否则 ultralytics 报 invalid device。
-    detect_device: str = "cpu"
+    detect_device: str = ""
     # 半精度只在 GPU 上有意义（CPU 上会报错），默认关。
     detect_half: bool = False
+
+    # ---- 运动轨迹 / 预测辅助 ----
+    # 默认关闭，feature 分支验证通过后再打开；关闭时行为与原来完全一致。
+    tracking_enabled: bool = True
+    # 新轨迹至少命中多少帧才允许进入确认态
+    track_confirm_hits: int = 3
+    # 连续丢失多少帧后删除轨迹
+    track_max_misses: int = 3
+    # 关联门限（归一化坐标）：至少 2 倍目标尺寸，避免小目标因 IoU=0 丢配
+    track_gate_min: float = 0.02
+    # 归一化坐标/秒；低于该速度视为静止热斑，不告警。
+    # 逐帧推理时热斑的像素级抖动会被除以 0.04s 放大，原 0.003 会误确认。
+    # 2026-12-27：max(net,recent) + 0.06 + ghost 去重经本地验证视频实验后启用；
+    # 仍缺 bird/背景负样本 FPR 验证，后续应继续复核。
+    track_min_motion: float = 0.06
+    # 高置信度目标允许在低运动时也确认（给悬停/真实目标留口子）
+    track_high_score_confirm: float = 0.65
+    # tentative / static 轨迹的分数缩放
+    track_tentative_score_scale: float = 0.5
+    track_static_score_scale: float = 0.3
+    # 运动分数算法：net（原 30 帧首尾净位移）/ path（路径速度）/ recent（最近 K 点净速度）/ max（net 与 recent 取大）
+    track_motion_mode: str = "max"
+    track_motion_recent_k: int = 5
+    # tracker 关联前合并同一目标的重复/重影框（与前端“合并重叠框”同思路）
+    track_dedup_ghosts: bool = True
 
     # ---- 后台执行（方案 A：异步 + 流式）----
     # 任务不再同步跑在请求里，而是丢进线程池，接口立刻返回。
@@ -101,6 +150,27 @@ class Settings(BaseSettings):
     selector_contrast_threshold: float = 25.0
     #   清晰度（拉普拉斯方差）低于此值 → 判为模糊
     selector_sharpness_threshold: float = 100.0
+    # 低照度切 IR 前，额外确认 IR 是否可用；这两个值只看 IR 自身的灰度统计。
+    selector_ir_min_contrast: float = 8.0
+    selector_ir_min_sharpness: float = 4.0
+    # 自动模式取前 N 帧统计的中位数（视频默认 5；图片恒为 1），避免首帧黑屏/转场误判。
+    selector_sample_frames: int = 5
+    # 逐帧保存光照/图像质量/检测置信度/轨迹/入侵状态到 frame_results.state（JSON）。
+    # 为 false 时只保留原有 frame_results 字段，用于极端性能场景。
+    frame_state_enabled: bool = True
+    # 图像质量统计是慢变量：每 N 帧计算一次，其余帧复用最近一次统计并标注来源帧。
+    # 检测置信度/轨迹/入侵仍逐帧实时计算；设为 1 恢复逐帧计算。
+    frame_state_image_every: int = 5
+    # ---- 分段置信度反馈（视频级，每段边界最多评估一次）----
+    # 每 25 帧（1 秒 @25fps）一个决策段
+    selector_segment_frames: int = 25
+    # 切换后至少保持 50 帧，避免抖动
+    selector_min_dwell_frames: int = 50
+    # 低置信度升级 fusion / 高置信度才允许 fusion 降级 RGB
+    selector_conf_threshold: float = 0.35
+    selector_conf_high: float = 0.60
+    # 连续多少个段满足候选才允许切换
+    selector_conf_patience: int = 2
 
     # ---- 告警归并（视频场景必须，见 docs/api.md §8.1）----
     # 同一 (media, region) 上，间隔小于该秒数且位置相近的判定并入原告警，

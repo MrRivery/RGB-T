@@ -37,6 +37,15 @@ FRONTEND_DIR = Path("/app/frontend/mvp")
 async def lifespan(app: FastAPI):
     # 事件总线需要拿到当前事件循环：后台线程 publish 时用它 call_soon_threadsafe
     bus.bind_loop(asyncio.get_running_loop())
+    # 恢复上次管理员在“高级设置”保存的参数；必须在预热/任务恢复之前。
+    try:
+        from app.services.advanced_settings import load_saved_settings
+
+        restored = load_saved_settings()
+        if restored:
+            print(f"[info] 已恢复高级设置 {restored} 项")
+    except Exception as exc:  # noqa: BLE001
+        print(f"[warn] 高级设置加载失败，继续使用 env 默认值: {exc}")
     try:
         with engine.connect() as conn:
             conn.execute(text("select 1"))

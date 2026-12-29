@@ -54,6 +54,7 @@ class TaskOut(BaseModel):
     requested_mode: RequestMode
     actual_mode: DetectionMode | None = None
     decision_reason: str | None = None
+    decision_evidence: str | None = None
     ref_modality: ReferenceModality
     status: TaskStatus
     error_message: str | None = None
@@ -83,6 +84,7 @@ class FrameOut(BaseModel):
     max_score: float | None = None
     inference_ms: int | None = None
     has_image: bool = Field(default=False, description="该帧是否已落盘，前端据此取图")
+    state: dict | None = None
 
 
 class DetectionOut(BaseModel):
@@ -97,4 +99,7 @@ class DetectionOut(BaseModel):
     y1: float
     x2: float
     y2: float
+    track_id: int | None = None
+    track_state: str = ""
+    alert_allowed: bool = True
     ref_modality: ReferenceModality

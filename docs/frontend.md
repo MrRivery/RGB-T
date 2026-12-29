@@ -328,3 +328,92 @@ frontend/app/
 - 只有 `video` 的 `error` 事件才展示"无法播放"，文案按 `MediaError.code` 分别说明
 - 超时只提示"视频加载较慢，仍在等待…"，不断言失败
 - `loadedmetadata` 一到就清掉定时器
+
+---
+
+## 8. 2026-12-27 播放器与轨迹前端增强（最终归并）
+
+本节汇总 2026-12-27 的前端修复最终状态；逐项细节见 `docs/frontend-fix-log-2026-12-27.md`，轨迹方案调研见 `docs/trajectory-visualization-options-2026-12-27.md`。
+
+### 8.1 最终功能
+
+- **处理完成原地收尾**：`finishLive()` 不再 `location.reload()`，视频不黑屏、不回到开头。
+- **报警缩略图**：
+  - 区域轮廓 + 检测框 + 分数/侵入标记；
+  - 左上角 `2.0×` 无人机放大窗（原始帧裁剪）；
+  - 点击卡片进入 `task.html?id=...&frame=...`，暂停在报警帧。
+- **长按上一帧/下一帧**：330ms 后连续步进，间隔从 230ms 每次 ×0.82 加速到最低 45ms；到边界静默停止。
+- **悬停预览**：
+  - 底部进度条 + 右侧“报警帧/全部处理帧”滑块共用预览；
+  - 160×128 预览，含区域、检测框、状态/分数、compact 轨迹、时间/帧号；
+  - 预览视频预加载；latest-wins seek（不做 35ms 防抖）；350ms guard；不改主播放位置；
+  - 固定定位挂到 body，不被侧边滚动容器裁切。
+- **底部进度条（Plyr Clean 02）**：
+  - 5px 圆角轨 + 5px 已处理/已播放 + 13px 白芯蓝边圆点（hover 加淡蓝 ring）；
+  - 报警帧按连续区间合并为 5px 红色区间带，不再逐帧画 18px 红柱；
+  - 右侧“报警帧 / 全部处理帧”原生 range 也改为同款 5px 轨 + 13px thumb + 蓝色已选填充；
+  - 点击/拖动跳看、buffer 限制、悬停预览保持不变；选型与素材见 `docs/progress-bar-options-2026-12-29.md`。
+- **上传素材提示语清理**：移除首页与独立上传页“选完文件会立刻用本地首帧做预览，不必等上传完成就能画框。”，首帧预览/上传中画框功能不变。
+- **任务页轨迹查看**：
+  - 工具区 `显示轨迹`（默认开）；
+  - 按 `track_id` 重建并切段；彩色平滑路径；
+  - 仅当前活动轨迹显示 `轨迹 N` 胶囊标签 + 小方向箭头；无深色描边；
+  - 进度条/侧边滑块预览同步显示 compact 轨迹。
+- **报警卡片轨迹分布图**：
+  - 缩略图下方独立 SVG（不叠在缩略图上），`viewBox` 等于原视频宽高，几何不拉伸；
+  - 全部轨迹彩色细线 + 当前报警轨迹红色高亮；
+  - 最终视觉采用 **B+C**：时间珠（最多约 3~4 个）+ 外置图例；无箭头/虚线/红框；
+  - 报警点使用 **Twemoji Round Pushpin** 现成素材（细脚针头），竖直、半透明 0.8；
+  - 与图钉圆头/针杆重合的时间珠、起点圆自动虚化；
+  - 报警卡片全轨迹由 `/api/detect-tasks/{id}/detections` 按 task 去重拉取后重建。
+- **视频页采样帧与判定依据**：
+  - 任务详情页的 `decision_evidence` 不再展开原始 JSON；
+  - 改为结构化面板：判定结果/摘要 chips、采样帧统计表（RGB/IR 亮度/对比度/清晰度）、阈值判定卡片（正常/触发）、可展开的分段评估列表、置信度反馈；
+  - 未知字段折叠展示；解析失败保留原文 fallback。
+- **任务页“返回列表”按钮**：
+  - 选用 02 Phosphor ArrowLeft Bold 图标（`assets/back-arrow-bold.svg`，MIT）；
+  - 蓝色渐变胶囊 + 白色图标/文字，hover/active/focus 状态，深色背景上第一眼醒目。
+- **任务页“基本信息”**：
+  - 处理概况三列：处理帧数（进度条/百分比）、端到端 + 推理累计的上下堆叠时间卡（右侧环形饼图圆心只显示百分比，悬停/聚焦有自定义占比 tooltip）、平均推理；
+  - 媒体参数一行：分辨率、帧率、总时长（总帧数/抽帧步长已按要求移除）；
+  - 判定区：模式标签 + 选择原因 + 采样帧依据折叠面板；
+  - 处理中 / 收尾时实时同步帧数、进度、耗时和推理指标。
+- **报警确认原地更新**：
+  - `home.js` / `alerts.js` 点击“确认”后只更新当前卡片为“已确认”，不再重新拉取报警列表、detections、缩略图或轨迹；
+  - 不再表现为整页刷新/列表闪动；未确认筛选下仅移除该卡片。
+- **高级设置页（管理员）**：
+  - 入口 `settings.html`；首页/顶栏对 admin 显示“高级设置”；
+  - 顶部引擎位：结果级融合（默认）与特征级 OAFA-lite 均已接入，可在卡片间切换；保存后对 fusion 模式的新任务生效；
+  - 5 个分组 / 36 项参数：结果级融合、自适应模态选择、轨迹与运动门控、告警与区域、检测基础；
+  - 文案精简：无页顶副标题/页脚说明/引擎长描述/只读运行环境条/分组说明；字段说明与默认值收进 hover title；
+  - 保存到 `/api/settings/advanced`，持久化 `/data/uploads/settings/advanced.json`；支持恢复默认值、字段修改标记、运行中任务拦截；
+  - 详细说明见 `docs/advanced-settings.md`。
+
+### 8.2 最终缓存版本
+
+所有 HTML 静态资源统一：
+
+```text
+v=20261229c
+```
+
+### 8.3 最终涉及的主要文件
+
+| 文件 | 职责 |
+|---|---|
+| `frontend/app/pages/task.js` | 原地收尾、长按步进、seek preview、任务轨迹叠加 |
+| `frontend/app/pages/home.js` | 报警缩略图、轨迹 SVG 地图、Twemoji 图钉/虚化、确认原地更新 |
+| `frontend/app/pages/alerts.js` | 报警列表、确认原地更新 |
+| `frontend/app/pages/settings.js` + `settings.html` | 管理员高级设置页（参数分组、保存/默认值、引擎状态） |
+| `frontend/app/common.js` | 管理员“高级设置”导航入口 |
+| `frontend/app/style.css` | seek preview、轨迹图/图例、长按态 |
+| `frontend/app/assets/round-pushpin.svg` + LICENSE | Twemoji 细脚针头素材（CC-BY 4.0） |
+| `backend/app/schemas/alert.py` / `api/alerts.py` | 报警展示附加字段（只读、无迁移） |
+| `backend/app/schemas/task.py` / `api/tasks.py` | 检测框 track 字段（既有） |
+
+### 8.4 数据/接口要点
+
+- `/api/alerts` 新增只读展示字段：`region_name`、`region_shape_type`、`region_points`、`bbox`、`bbox_score`、`bbox_class`、`track_id`、`track_points`、`media_width`、`media_height`；
+- 全轨迹不新增接口：前端复用 `GET /api/detect-tasks/{id}/detections`；
+- 轨迹切段：断帧 > 4、状态从 confirmed/static 回退到 tentative、mode 变化；
+- 没有改模型、没有加迁移、没有动已部署模型权重。

@@ -31,9 +31,19 @@
           e.stopPropagation();
           btn.disabled = true;
           try {
-            await api(`/alerts/${btn.dataset.confirm}/confirm`, { method: 'POST' });
+            const res = await api(`/alerts/${btn.dataset.confirm}/confirm`, { method: 'POST' });
+            const card = btn.closest('.thumb-card');
+            const row = btn.closest('.row2');
+            if (row) row.innerHTML = '<span class="tag ok">已确认</span>';
             toast('已确认');
-            await load();
+            // 原地更新卡片；不重拉列表/缩略图，避免页面闪动和滚动位置丢失。
+            // 只有当前筛选是“未确认”时，确认后的卡片才从列表中移除。
+            if (filter.value === 'unconfirmed' && card) {
+              card.remove();
+              if (!box.querySelector('.thumb-card')) {
+                box.innerHTML = '<div class="card"><div class="empty">暂无未确认报警。</div></div>';
+              }
+            }
           } catch (err) {
             toast(err.message, true);
             btn.disabled = false;
