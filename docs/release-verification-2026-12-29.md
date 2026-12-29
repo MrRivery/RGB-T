@@ -13,6 +13,8 @@ Release 编排、API 发布镜像、Web 发布镜像、自动迁移/建管理员
 - 镜像：
   - `rgb-t-api:release-local`（13.5GB，本地快速验收镜像：复用已构建的 dev 基础镜像中的同一套 torch 2.14.1+cu126 / ultralytics 8.4.216 依赖；包含 `backend/`、`ml/`、entrypoint、仅 3 个发布权重）
   - `rgb-t-web:release-local`（219MB，`python:3.11-slim` + `frontend/app`）
+  - `rgb-t-api:release-test`（12.96GB，**从零完整构建**的 `docker/backend.Dockerfile --target release`；image id `77795429ac15...`；仅 3 个发布权重）
+  - `rgb-t-web:release-test`（219MB，从零构建的 `docker/web.release.Dockerfile`）
 - API 镜像内权重（130MB）：
 
 ```text
@@ -148,7 +150,7 @@ docker compose -f docker-compose.yml start api web
 - [ ] 推送 GHCR：`scripts\build-release.cmd -Version v1.0.0 -Registry ghcr.io/susansoucia -Push`（需要 `GH_TOKEN`，且包可见性/权限按账号设置）；
 - [ ] 在 GitHub 选择 tag `v1.0.0` 创建 Release，附 `docker-compose.release.yml`、`.env.release.example`；
 - [ ] 若要发布公开镜像，确认模型权重/数据的再分发许可；
-- [ ] 本次从零构建 `docker/backend.Dockerfile --target release` 的完整镜像未在会话内完成（torch/cu126 约 3GB 下载，本机网络约 6–7MB/s；下载 NVIDIA wheels 时停止以控制时长）；验收使用本地快速派生镜像（复用已构建的 dev 基础镜像依赖）。发布前仍必须完整执行一次 `build-release.cmd`（本机或 CI）；
+- [x] 从零构建 `docker/backend.Dockerfile --target release` 已完成（`rgb-t-api:release-test`，12.96GB）：构建日志 `#17 DONE`；镜像内仅 3 个发布权重、`appuser`、entrypoint 可执行；已把 release 栈切换到该镜像，启动日志显示迁移/seed 幂等、`[info] 检测模型预热完成`、health 200、login 200、web 200；
 - [ ] 本地验收镜像为 `release-local`，未作为正式 release 镜像打 GHCR tag；正式发布用 `build-release` 重建后 tag 会覆盖。
 - [ ] 本机为单机默认端口验收；远程/反代、HTTPS、限流与备份恢复需按 `release-guide.md` 执行。
 
@@ -173,3 +175,19 @@ docker compose -f docker-compose.yml start api web
 - 代码提交：`6fc5789 chore(release): add one-command Docker release stack and guided deployment`
 - 已推送到 `origin/snapshot/2026-12-29`；`snapshot/2026-12-29` 远端 HEAD 与该提交一致。
 - 本地镜像：`rgb-t-api:release-local`、`rgb-t-web:release-local`（验收用；不是 GHCR 正式镜像）。
+
+## 追加：正式 release 镜像从零构建完成（2026-12-29 16:18）
+
+```text
+rgb-t-api:release-test  12.96GB  image id sha256:77795429ac1577466ef153d45b64e20ea7233d59a13f9d04d8dbf365277e3cbc
+rgb-t-web:release-test  219MB
+```
+
+- 命令：`docker build -f docker/backend.Dockerfile --target release --build-arg TORCH_INDEX=cu126 -t rgb-t-api:release-test .`（从零构建；torch/cu126 + NVIDIA wheels + ultralytics）；
+- 镜像内 `/app/ml/weights` 只有 `avid_rgb_single_y11s_320.pt`、`avid_ir_single_y11s_320.pt`、`oafa_lite_ep1.pt`（共 130MB）；
+- `id=10001(appuser)`，`/data/uploads` 属主 appuser，entrypoint 可执行；
+- release 栈已切换到 `release-test` 镜像，保留原 release 数据卷；`docker logs` 确认：
+  - entrypoint 迁移/seed 幂等（admin 已存在 → skip）；
+  - `[info] 检测模型预热完成`；
+  - `GET /health` 200、`POST /api/auth/login` 200、web `login.html` 200；
+- 当前 release 运行（17800/17880）对应正式从零构建镜像；开发版 api/web 仍保持停止状态。
