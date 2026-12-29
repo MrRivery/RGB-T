@@ -141,13 +141,19 @@ docker compose -f docker-compose.yml start api web
 [release] admin password: 9f6d...   <-- 自动随机并打印
 ```
 
-验证生成了随机 `SECRET_KEY` / `POSTGRES_PASSWORD` / `SEED_ADMIN_PASSWORD`；随后恢复了验收用 `.env.release`（该文件被 `.gitignore` 忽略，不提交）。
+验证生成了随机 `SECRET_KEY` / `POSTGRES_PASSWORD` / `SEED_ADMIN_PASSWORD`；验收结束后已删除测试用的 `.env.release`（该文件被 `.gitignore` 忽略，不提交），下次 `start-release` 会重新生成随机密钥和管理员密码。
 
 ## 待执行 / 注意事项
 
 - [ ] 推送 GHCR：`scripts\build-release.cmd -Version v1.0.0 -Registry ghcr.io/susansoucia -Push`（需要 `GH_TOKEN`，且包可见性/权限按账号设置）；
 - [ ] 在 GitHub 选择 tag `v1.0.0` 创建 Release，附 `docker-compose.release.yml`、`.env.release.example`；
 - [ ] 若要发布公开镜像，确认模型权重/数据的再分发许可；
-- [ ] 本次从零构建 `docker/backend.Dockerfile --target release` 的完整镜像耗时较长（torch/cu126 约 3GB 下载，本机网络约 6–7MB/s），验收使用本地快速派生镜像；发布前仍应在 CI/构建机跑一次完整 `build-release`；
+- [ ] 本次从零构建 `docker/backend.Dockerfile --target release` 的完整镜像未在会话内完成（torch/cu126 约 3GB 下载，本机网络约 6–7MB/s；下载 NVIDIA wheels 时停止以控制时长）；验收使用本地快速派生镜像（复用已构建的 dev 基础镜像依赖）。发布前仍必须完整执行一次 `build-release.cmd`（本机或 CI）；
 - [ ] 本地验收镜像为 `release-local`，未作为正式 release 镜像打 GHCR tag；正式发布用 `build-release` 重建后 tag 会覆盖。
 - [ ] 本机为单机默认端口验收；远程/反代、HTTPS、限流与备份恢复需按 `release-guide.md` 执行。
+
+## 提交与远端
+
+- 代码提交：`6fc5789 chore(release): add one-command Docker release stack and guided deployment`
+- 已推送到 `origin/snapshot/2026-12-29`；`snapshot/2026-12-29` 远端 HEAD 与该提交一致。
+- 本地镜像：`rgb-t-api:release-local`、`rgb-t-web:release-local`（验收用；不是 GHCR 正式镜像）。
