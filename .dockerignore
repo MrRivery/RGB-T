@@ -12,10 +12,17 @@ node_modules
 data/
 runs/
 uploads/
-*.pt
-*.pth
-*.onnx
-*.engine
+# 注意：Docker 的 *.pt 只匹配上下文根；模型权重在 ml/weights/ 下，要写 **/*.pt 才能全局排除。
+**/*.pt
+**/*.pth
+**/*.onnx
+**/*.engine
+
+# release 镜像需要把当前部署用到的 3 个权重打进镜像；
+# 其余训练权重仍留在宿主机/训练环境，不进入构建上下文。
+!ml/weights/avid_rgb_single_y11s_320.pt
+!ml/weights/avid_ir_single_y11s_320.pt
+!ml/weights/oafa_lite_ep1.pt
 
 # 文档与无关文件
 docs/

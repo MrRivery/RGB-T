@@ -4,6 +4,7 @@
 > **面向读者** 小组全体成员（3 人）
 > **依据文档** 《实习选题表》（指导老师：谢今 副教授）、《项目需求说明书 V1.0》（2026-10-20）
 > **当前结构** [docs/project-structure.md](docs/project-structure.md)（2026-12-29 整理）
+> **发布部署** [docs/release-guide.md](docs/release-guide.md)（Release / 开箱即用）
 
 ---
 
@@ -311,7 +312,9 @@ else:                     mode = rgb,    reason="光照与质量正常，用可�
 uav-alert-system/
 ├── README.md                 项目说明（含历史背景/里程碑）
 ├── docker-compose.yml        db + api + web；环境变量、GPU 配置
+├── docker-compose.release.yml 发布编排：db + api + web（独立项目名/卷、自动迁移+seed、无源码挂载）
 ├── .env / .env.example       本地环境 / 模板
+├── .env.release.example      Release 环境模板（首次启动脚本会自动生成随机密钥）
 ├── backend/                  FastAPI 后端
 │   ├── alembic/              数据库迁移
 │   ├── app/api/              路由：auth/media/regions/tasks/alerts/settings/ws
@@ -338,8 +341,8 @@ uav-alert-system/
 │   └── weights/              权重（*.pt 被 gitignore；见 docs/model-inventory）
 ├── data/uploads/             运行时数据（media/frames/renders/settings/bench 等，不进 git）
 ├── docs/                     契约、设计、实验、选型、修复记录（见 docs/project-structure.md §5）
-├── docker/                   backend/ml/web Dockerfile
-├── scripts/                  环境/镜像辅助脚本
+├── docker/                   backend/ml/web Dockerfile + web.release.Dockerfile + entrypoint.release.sh
+├── scripts/                  环境辅助脚本 + build-release / start-release（.ps1 / .sh）
 └── dist/                     旧离线镜像包（非运行依赖）
 ```
 
@@ -365,6 +368,15 @@ uav-alert-system/
 docker compose up -d                        # 后端 17800 + 数据库
 docker compose --profile web up -d          # 独立前端 17880
 ```
+
+Release（开箱即用）：
+
+```powershell
+.\scripts\build-release.cmd -Version v1.0.0 -Registry local
+.\scripts\start-release.cmd -ApiImage local/rgb-t-api:v1.0.0 -WebImage local/rgb-t-web:v1.0.0
+```
+
+详见 [docs/release-guide.md](docs/release-guide.md)。
 
 接口文档：<http://127.0.0.1:17800/docs>；单测：
 
