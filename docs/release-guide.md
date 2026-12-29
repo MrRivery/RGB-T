@@ -276,6 +276,16 @@ docker compose -f docker-compose.release.yml --env-file .env.release up -d
    `docker compose -f docker-compose.release.yml --env-file .env.release logs -f api`。
    注意管理员密码只在**首次创建**时由 `SEED_ADMIN_PASSWORD` 决定；改了 `.env.release` 但用户已存在时不会生效。
 
+## 12.1 GHCR 包可见性（首次发布必看）
+
+GitHub REST API **没有修改 container package 可见性的 endpoint**（PATCH 返回 404）。两个镜像推送后默认是 **private**，需要在网页手动设为 Public：
+
+- <https://github.com/users/SusanSoucia/packages/container/package/rgb-t-api/settings>
+- <https://github.com/users/SusanSoucia/packages/container/package/rgb-t-web/settings>
+
+进入每个页面的 **Danger Zone → Change package visibility → Public**。之后匿名 `docker manifest inspect ghcr.io/susansoucia/rgb-t-api:v1.0.0` 才能成功。
+（若保持 private，部署者必须先 `docker login ghcr.io` 且拥有 read:packages 权限。）
+
 ## 13. 本次落地验证记录
 
 见 `docs/frontend-fix-log-2026-12-27.md` 对应记录或 `docs/project-structure.md`；本地验收入口在 `scripts/start-release.ps1`。
