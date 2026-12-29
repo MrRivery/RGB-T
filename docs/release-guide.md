@@ -293,3 +293,6 @@ GitHub REST API **没有修改 container package 可见性的 endpoint**（PATCH
 
 见 `docs/frontend-fix-log-2026-12-27.md` 对应记录或 `docs/project-structure.md`；本地验收入口在 `scripts/start-release.ps1`。
 当前状态：**release 文件与正式 API/Web 镜像已从零构建并验收（见 `docs/release-verification-2026-12-29.md`）；GHCR 推送与 GitHub Release 待有权限的账号执行 `build-release -Push` + 创建 Release。**
+
+> **2026-12-29 19:3x 更新**：GHCR 镜像已推送并设为 Public（匿名 manifest 200）；GitHub Release 已发布：
+> <https://github.com/SusanSoucia/RGB-T/releases/tag/v1.0.0>。
