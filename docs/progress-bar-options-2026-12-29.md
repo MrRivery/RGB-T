@@ -38,11 +38,11 @@
 ## 验证
 
 - 任务 207：报警区间 8–63 显示为 1 条红带；点击进度条 61% → 00:06 / 帧 169，圆点与蓝填充同步，悬停预览显示 00:06 / 帧 169；
-- `node --check task.js` 通过；缓存 `v=20261229b`。
+- `node --check task.js` 通过；缓存 `v=20261229c`。
 
 ## 涉及文件
 
 - `frontend/app/pages/task.js`（`renderSeekMarks`、`#seekMarks` 改为空容器）
 - `frontend/app/style.css`（`.seek` 系列）
 - `docs/progress-bar-options-2026-12-29.html` / `.png`
-- 缓存：`frontend/app/*.html` 统一 `v=20261229b`
+- 缓存：`frontend/app/*.html` 统一 `v=20261229c`

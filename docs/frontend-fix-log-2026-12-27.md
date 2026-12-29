@@ -1,7 +1,7 @@
 # 前端问题修复记录（2026-12-27 · 最终归并版）
 
 - 分支：`feature/predictive-roi-tracking`
-- 前端缓存版本：`v=20261229b`（修改静态资源后需 `Ctrl+F5`）
+- 前端缓存版本：`v=20261229c`（修改静态资源后需 `Ctrl+F5`）
 - 本地服务：Web `http://127.0.0.1:17880`，API `http://127.0.0.1:17800`
 - 环境：本机 RTX 4050 + Docker
 
@@ -490,12 +490,12 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 涉及文件：
   - `frontend/app/pages/home.js`
   - `frontend/app/pages/alerts.js`
-  - HTML 静态资源统一 `v=20261229b`
+  - HTML 静态资源统一 `v=20261229c`
 
 **验证**
-- 临时将报警 238 置为未确认，打开 `home.html?v=20261229b#secAlerts`，卡片显示“未确认 + 确认”按钮；
+- 临时将报警 238 置为未确认，打开 `home.html?v=20261229c#secAlerts`，卡片显示“未确认 + 确认”按钮；
 - 点击确认后约 180ms：出现 toast“已确认”，卡片原地显示“已确认”，无“加载中…”，没有整块列表重绘；
-- 页面地址保持 `home.html?v=20261229b#secAlerts`；测试后报警 238 恢复为已确认（与测试前一致）；
+- 页面地址保持 `home.html?v=20261229c#secAlerts`；测试后报警 238 恢复为已确认（与测试前一致）；
 - `alerts.js` 使用同样的原地更新逻辑。
 
 **关键提交**
@@ -520,10 +520,10 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 侧栏只保留“运行中任务 N”；有任务运行时附“暂不可保存”；
 - 修改后仍显示“已修改”和“未保存修改”数量；保存/恢复默认/引擎切换/错误校验行为不变；
 - 涉及：`frontend/app/settings.html`、`frontend/app/pages/settings.js`、`frontend/app/style.css`；
-- 缓存统一 `v=20261229b`。
+- 缓存统一 `v=20261229c`。
 
 **验证**
-- 打开 `settings.html?v=20261229b`：页顶无副标题、无页脚说明、无只读运行环境条、无分组描述、无字段帮助/默认值常驻文字；
+- 打开 `settings.html?v=20261229c`：页顶无副标题、无页脚说明、无只读运行环境条、无分组描述、无字段帮助/默认值常驻文字；
 - 字段 hover 可看到说明 + 默认值；
 - 引擎切换、保存、恢复默认、运行中任务提示仍正常。
 
@@ -560,13 +560,35 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 任务 207：报警帧 8–63 合并成 1 段红色区间带，不再有 56 根红柱；
 - 点击进度条 61%：跳到 00:06 / 帧 169，圆点移动、蓝填充到圆点、红色区间仍准确；悬停预览仍显示 00:06 / 帧 169；
 - 右侧报警帧滑条键盘 End：从帧 8 → 帧 63，蓝色填充跟随、右侧当前帧号更新为“帧 63”，底部进度同步跳到 00:02 / 帧 63；
-- `node --check task.js` 通过；缓存 `v=20261229b`。
+- `node --check task.js` 通过；缓存 `v=20261229c`。
 
 ---
 
-## 13. 最终文件与接口状态
+## 13. 上传素材页移除首帧提示语
 
-### 13.1 前端文件
+**原需求**
+删除上传素材区域里的说明：“选完文件会立刻用本地首帧做预览，不必等上传完成就能画框。”
+
+**实现**
+- 删除 `home.html` 与 `upload.html` 中两处 `<p class="muted-small">…</p>` 提示；
+- 本地首帧预览、上传中画框功能保持不变，仅去掉可见文案；
+- HTML 缓存统一 `v=20261229c`。
+
+**验证**
+- 全项目搜索“选完文件 / 本地首帧 / 不必等上传完成”无 UI 残留；
+- 首页上传区与独立上传页均不再显示该提示。
+
+**关键提交**
+
+```text
+`ce1fce6 fix(ui): remove first-frame preview tip from upload UI`
+```
+
+---
+
+## 14. 最终文件与接口状态
+
+### 14.1 前端文件
 
 | 文件 | 最终职责 |
 |---|---|
@@ -580,9 +602,9 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 | `frontend/app/assets/round-pushpin.LICENSE.txt` | Twemoji 素材 CC-BY 4.0 许可说明 |
 | `frontend/app/assets/back-arrow-bold.svg` | Phosphor ArrowLeft Bold 返回按钮图标（MIT） |
 | `frontend/app/assets/back-arrow-bold.LICENSE.txt` | Phosphor 素材 MIT 许可说明 |
-| `frontend/app/*.html` | 静态资源缓存统一 `v=20261229b` |
+| `frontend/app/*.html` | 静态资源缓存统一 `v=20261229c` |
 
-### 13.2 后端接口最终增量
+### 14.2 后端接口最终增量
 
 | 接口 | 字段 | 用途 |
 |---|---|---|
@@ -596,7 +618,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 本次前端增强**没有改模型、没有加迁移、没有改已部署模型权重**；
 - 报警卡片全轨迹使用现有 detections 接口在前端重建，没有新增轨迹接口。
 
-### 13.3 最终验证用例
+### 14.3 最终验证用例
 
 | 用例 | 结果 |
 |---|---|
