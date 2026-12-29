@@ -280,8 +280,11 @@ docker compose -f docker-compose.release.yml --env-file .env.release up -d
 
 GitHub REST API **没有修改 container package 可见性的 endpoint**（PATCH 返回 404）。两个镜像推送后默认是 **private**，需要在网页手动设为 Public：
 
-- <https://github.com/users/SusanSoucia/packages/container/package/rgb-t-api/settings>
-- <https://github.com/users/SusanSoucia/packages/container/package/rgb-t-web/settings>
+- <https://github.com/users/SusanSoucia/packages/container/rgb-t-api/settings>
+- <https://github.com/users/SusanSoucia/packages/container/rgb-t-web/settings>
+
+> 注意：包主页 URL 是 `/packages/container/package/<name>`，但 **settings 页不带 `/package/`**；
+> 也可以在包主页右侧点 **Package settings** 进入。必须用有包管理权限的账号（`SusanSoucia`）登录。
 
 进入每个页面的 **Danger Zone → Change package visibility → Public**。之后匿名 `docker manifest inspect ghcr.io/susansoucia/rgb-t-api:v1.0.0` 才能成功。
 （若保持 private，部署者必须先 `docker login ghcr.io` 且拥有 read:packages 权限。）
