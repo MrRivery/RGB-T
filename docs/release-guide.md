@@ -250,7 +250,33 @@ docker compose -f docker-compose.release.yml --env-file .env.release up -d
 
 > 镜像 tar 很大（API GPU 镜像约 12GB 级，取决于 torch/CUDA 缓存），仅在确实不能联网时使用。
 
-## 12. 本次落地验证记录
+## 12. 登不进去 / 占位密码排查
+
+1. **不要直接把 `.env.release.example` 复制成 `.env.release` 就启动**；示例里的
+   `SECRET_KEY`、`POSTGRES_PASSWORD`、`SEED_ADMIN_PASSWORD` 都是 `change-me-*` 占位值。
+2. `start-release.ps1` / `.sh` 现在会检测 `change-me-` 并拒绝启动；`entrypoint.release.sh` 也会拒绝
+   `SEED_ADMIN_PASSWORD` / `SECRET_KEY` 的占位值。
+3. 正确做法（推荐）：删除 `.env.release`，重新运行 `start-release`，让脚本自动生成随机值并打印密码：
+
+   ```powershell
+   Remove-Item .env.release
+   .\scripts\start-release.cmd -ApiImage rgb-t-api:release-local -WebImage rgb-t-web:release-local
+   ```
+
+4. 如果已经用占位值成功初始化过数据库：**只改 `.env.release` 不会改已有管理员密码**
+   （`seed_admin` 幂等，用户已存在直接 skip）。需要重置初始管理员/数据时：
+
+   ```powershell
+   docker compose -f docker-compose.release.yml --env-file .env.release down -v
+   # 删除或修正 .env.release 后重新 up
+   ```
+
+   `down -v` 会清空 release 的数据库与上传卷；不要在有数据时随手执行。
+5. 登录仍然失败时，先看 API 日志确认 401 是否对应 `/api/auth/login`：
+   `docker compose -f docker-compose.release.yml --env-file .env.release logs -f api`。
+   注意管理员密码只在**首次创建**时由 `SEED_ADMIN_PASSWORD` 决定；改了 `.env.release` 但用户已存在时不会生效。
+
+## 13. 本次落地验证记录
 
 见 `docs/frontend-fix-log-2026-12-27.md` 对应记录或 `docs/project-structure.md`；本地验收入口在 `scripts/start-release.ps1`。
 当前状态：**release 文件与本地镜像已构建并验收（见 `docs/release-verification-2026-12-29.md`）；GHCR 推送与 GitHub Release 待有权限的账号执行 `build-release -Push` + 创建 Release。**

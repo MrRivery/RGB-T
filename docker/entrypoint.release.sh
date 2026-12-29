@@ -7,6 +7,12 @@ if [ -z "${SEED_ADMIN_PASSWORD:-}" ]; then
   echo "[release] SEED_ADMIN_PASSWORD is required (set it in .env.release)" >&2
   exit 1
 fi
+case "${SEED_ADMIN_PASSWORD}" in
+  *change-me*) echo "[release] SEED_ADMIN_PASSWORD is still the example placeholder; edit .env.release (or delete it and rerun start-release)" >&2; exit 1 ;;
+esac
+case "${SECRET_KEY:-}" in
+  *change-me*) echo "[release] SECRET_KEY is still the example placeholder; edit .env.release (or delete it and rerun start-release)" >&2; exit 1 ;;
+esac
 
 echo "[release] applying database migrations..."
 i=0

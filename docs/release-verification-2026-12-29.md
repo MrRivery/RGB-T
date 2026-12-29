@@ -152,6 +152,22 @@ docker compose -f docker-compose.yml start api web
 - [ ] 本地验收镜像为 `release-local`，未作为正式 release 镜像打 GHCR tag；正式发布用 `build-release` 重建后 tag 会覆盖。
 - [ ] 本机为单机默认端口验收；远程/反代、HTTPS、限流与备份恢复需按 `release-guide.md` 执行。
 
+## 追加：占位密码导致登录失败的修复（2026-12-29 15:1x）
+
+本地试用时出现“终端拿到的密码登录 401”。排查结果：
+
+- 当时 `.env.release` 仍是 `.env.release.example` 的原样内容（`SECRET_KEY` / `POSTGRES_PASSWORD` /
+  `SEED_ADMIN_PASSWORD` 都是 `change-me-*`），并非 start-release 自动生成的随机值；
+- API 日志显示 `/api/auth/login` 多次 401；release 数据库 media=0/tasks=0/alerts=0，只有初始管理员；
+- 用环境里实际生效的占位密码可以登录，说明是“用了另一份密码”，不是认证逻辑问题。
+
+修复：
+
+- `start-release.ps1` / `.sh` 增加 `change-me-` 占位值检测并拒绝启动；
+- `entrypoint.release.sh` 拒绝占位 `SEED_ADMIN_PASSWORD` / `SECRET_KEY`；
+- 释放 release 测试卷（仅 1 个初始管理员、无媒体/任务/告警）后用**非占位随机值**重新初始化；
+- 本地 release 现运行在 17800/17880，管理员 `admin` / 本地临时密码（`.env.release`，仅本机试用；正式发布前更换）。
+
 ## 提交与远端
 
 - 代码提交：`6fc5789 chore(release): add one-command Docker release stack and guided deployment`

@@ -30,6 +30,14 @@ if (-not (Test-Path $envPath)) {
     Write-Host "[release] admin password: $adminPw   <-- save this"
 }
 
+$envText = Get-Content -Raw -Encoding UTF8 $envPath
+if ($envText -match 'change-me-') {
+    Write-Host "[release] ERROR: $EnvFile 还是示例占位值（change-me-...），不能直接启动。" -ForegroundColor Red
+    Write-Host "  请删除 $EnvFile 后重新运行本脚本（会自动生成随机密钥/密码），或手动修改所有 change-me-*。"
+    Write-Host "  若已用占位值启动过，先重置：docker compose -f docker-compose.release.yml --env-file $EnvFile down -v"
+    exit 1
+}
+
 if ($ApiImage) { $env:API_IMAGE = $ApiImage }
 if ($WebImage) { $env:WEB_IMAGE = $WebImage }
 
