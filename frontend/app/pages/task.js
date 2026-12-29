@@ -302,6 +302,26 @@
     return a === b ? `帧 ${a}` : `帧 ${a}–${b}`;
   }
 
+  /** 底部进度条的报警标记：按连续区间合并，而不是每个报警帧画一根红柱。 */
+  function renderSeekMarks(hot) {
+    const marks = $('#seekMarks');
+    if (!marks || !isVideo) return;
+    const dur = Number(media.duration_ms) || 0;
+    if (!dur) { marks.innerHTML = ''; return; }
+    const fps = Number(media.fps) || 25;
+    const tsOf = (f) => (f.frame_ts_ms != null ? Number(f.frame_ts_ms) : (f.frame_index / fps) * 1000);
+    marks.innerHTML = groupConsecutive(hot, stride).map((g) => {
+      const a = Math.min(dur, Math.max(0, tsOf(g[0])));
+      const b = Math.min(dur, Math.max(a, tsOf(g[g.length - 1])));
+      const left = (a / dur) * 100;
+      const width = Math.max(0.35, ((b - a) / dur) * 100);
+      const label = g.length === 1
+        ? `报警帧 ${g[0].frame_index}`
+        : `报警帧 ${g[0].frame_index}–${g[g.length - 1].frame_index}（${g.length} 帧）`;
+      return `<div class="alert-range" style="left:${left.toFixed(3)}%;width:${width.toFixed(3)}%" title="${label}"></div>`;
+    }).join('');
+  }
+
   function groupHtml(group, showStatus) {
     const list = group.frames;
     const hot = !!group.hot;
@@ -374,17 +394,7 @@
       bindScrubbers(hotWrap, groups);
     }
 
-    const marks = $('#seekMarks');
-    if (marks && isVideo) {
-      const dur = media.duration_ms || 0;
-      marks.innerHTML = frames
-        .filter((f) => (f.intrusion_count || 0) > 0 && f.frame_ts_ms != null)
-        .map((f) => {
-          const pct = dur ? (f.frame_ts_ms / dur) * 100 : 0;
-          return `<div class="mark" style="left:${Math.min(100, Math.max(0, pct))}%"
-                    title="第 ${f.frame_index} 帧 · 侵入 ${f.intrusion_count} 个"></div>`;
-        }).join('');
-    }
+    renderSeekMarks(hot);
 
     const all = $('#allChips');
     if (all) {
@@ -529,14 +539,7 @@
             <div class="buffer" id="seekBuffer"></div>
             <div class="fill" id="seekFill"></div>
             <div class="knob" id="seekKnob"></div>
-            <div id="seekMarks" style="position:absolute;inset:0;pointer-events:none">
-              ${hotFrames.filter((f) => f.frame_ts_ms != null).map((f) => {
-                const dur = media.duration_ms || 0;
-                const pct = dur ? (f.frame_ts_ms / dur) * 100 : 0;
-                return `<div class="mark" style="left:${Math.min(100, Math.max(0, pct))}%"
-                          title="第 ${f.frame_index} 帧 · 侵入 ${f.intrusion_count} 个"></div>`;
-              }).join('')}
-            </div>
+            <div id="seekMarks" style="position:absolute;inset:0;pointer-events:none"></div>
             <div class="seek-preview" id="seekPreview" hidden>
               <canvas id="seekPreviewCanvas" width="160" height="128"></canvas>
               <div class="seek-preview-meta">

@@ -1,7 +1,7 @@
 # 前端问题修复记录（2026-12-27 · 最终归并版）
 
 - 分支：`feature/predictive-roi-tracking`
-- 前端缓存版本：`v=20261227y`（修改静态资源后需 `Ctrl+F5`）
+- 前端缓存版本：`v=20261229a`（修改静态资源后需 `Ctrl+F5`）
 - 本地服务：Web `http://127.0.0.1:17880`，API `http://127.0.0.1:17800`
 - 环境：本机 RTX 4050 + Docker
 
@@ -490,12 +490,12 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 涉及文件：
   - `frontend/app/pages/home.js`
   - `frontend/app/pages/alerts.js`
-  - HTML 静态资源统一 `v=20261227y`
+  - HTML 静态资源统一 `v=20261229a`
 
 **验证**
-- 临时将报警 238 置为未确认，打开 `home.html?v=20261227y#secAlerts`，卡片显示“未确认 + 确认”按钮；
+- 临时将报警 238 置为未确认，打开 `home.html?v=20261229a#secAlerts`，卡片显示“未确认 + 确认”按钮；
 - 点击确认后约 180ms：出现 toast“已确认”，卡片原地显示“已确认”，无“加载中…”，没有整块列表重绘；
-- 页面地址保持 `home.html?v=20261227y#secAlerts`；测试后报警 238 恢复为已确认（与测试前一致）；
+- 页面地址保持 `home.html?v=20261229a#secAlerts`；测试后报警 238 恢复为已确认（与测试前一致）；
 - `alerts.js` 使用同样的原地更新逻辑。
 
 **关键提交**
@@ -520,10 +520,10 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 侧栏只保留“运行中任务 N”；有任务运行时附“暂不可保存”；
 - 修改后仍显示“已修改”和“未保存修改”数量；保存/恢复默认/引擎切换/错误校验行为不变；
 - 涉及：`frontend/app/settings.html`、`frontend/app/pages/settings.js`、`frontend/app/style.css`；
-- 缓存统一 `v=20261227y`。
+- 缓存统一 `v=20261229a`。
 
 **验证**
-- 打开 `settings.html?v=20261227y`：页顶无副标题、无页脚说明、无只读运行环境条、无分组描述、无字段帮助/默认值常驻文字；
+- 打开 `settings.html?v=20261229a`：页顶无副标题、无页脚说明、无只读运行环境条、无分组描述、无字段帮助/默认值常驻文字；
 - 字段 hover 可看到说明 + 默认值；
 - 引擎切换、保存、恢复默认、运行中任务提示仍正常。
 
@@ -535,9 +535,33 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 
 ---
 
-## 12. 最终文件与接口状态
+## 12. 任务页播放进度条采用 Plyr Clean（02）
 
-### 12.1 前端文件
+**原现象**
+播放器底部进度条由 6px 粗轨 + 6px 填充 + 6px buffer + 14px 圆点组成；每个报警帧各画一根 3×18px 红柱（任务 205/207 为 56–63 根），密集叠成“红尺”，层次吵。
+
+**选型**
+- 用户选中 **02 / Plyr Clean**；
+- 参考素材：[Plyr](https://github.com/sampotts/plyr) scrubber 结构（MIT，仓库已标 deprecated，仅借鉴结构）；对比板见 `docs/progress-bar-options-2026-12-29.html` / `.png`。
+
+**最终实现**
+- 轨道：6px → **5px**，圆角 `100px`；
+- 颜色：轨道 `#dfe5ec`、已处理 `#c9dcfa`、已播放 `#3d7df4`；
+- 圆点：14px → **13px**，白芯 + 2px 蓝边 + 轻阴影；hover 加一圈淡蓝 ring；
+- **报警标记按连续区间合并**：不再每个报警帧一根红柱，而是每段 `[first_frame_ts_ms, last_frame_ts_ms]` 画一条 5px 红色圆角区间带；任务 205 的 5–55 / 57 / 59–67 变为 3 段，任务 207 的 8–63 变为 1 段；
+- `renderSeekMarks(hot)` 使用现有 `groupConsecutive(hot, stride)` 归并；区间带保留 `title`（如“报警帧 8–63（56 帧）”）；
+- 保留：点击/拖动跳看、已处理 buffer 限制、报警帧区间标记、悬停帧预览、当前时间/帧号。
+
+**验证**
+- 任务 207：报警帧 8–63 合并成 1 段红色区间带，不再有 56 根红柱；
+- 点击进度条 61%：跳到 00:06 / 帧 169，圆点移动、蓝填充到圆点、红色区间仍准确；悬停预览仍显示 00:06 / 帧 169；
+- `node --check task.js` 通过；缓存 `v=20261229a`。
+
+---
+
+## 13. 最终文件与接口状态
+
+### 13.1 前端文件
 
 | 文件 | 最终职责 |
 |---|---|
@@ -546,14 +570,14 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 | `frontend/app/pages/alerts.js` | 报警页卡片、确认原地更新 |
 | `frontend/app/pages/settings.js` + `settings.html` | 管理员高级设置页（36 项参数、保存/默认值、引擎状态） |
 | `frontend/app/common.js` | 顶栏；对 admin 显示“高级设置”入口 |
-| `frontend/app/style.css` | seek preview 浮层、轨迹图、图例、长按态、报警卡片轨迹区域 |
+| `frontend/app/style.css` | seek preview 浮层、Plyr Clean 进度条、轨迹图、图例、长按态、报警卡片轨迹区域 |
 | `frontend/app/assets/round-pushpin.svg` | Twemoji 圆头图钉素材（细脚针头） |
 | `frontend/app/assets/round-pushpin.LICENSE.txt` | Twemoji 素材 CC-BY 4.0 许可说明 |
 | `frontend/app/assets/back-arrow-bold.svg` | Phosphor ArrowLeft Bold 返回按钮图标（MIT） |
 | `frontend/app/assets/back-arrow-bold.LICENSE.txt` | Phosphor 素材 MIT 许可说明 |
-| `frontend/app/*.html` | 静态资源缓存统一 `v=20261227y` |
+| `frontend/app/*.html` | 静态资源缓存统一 `v=20261229a` |
 
-### 12.2 后端接口最终增量
+### 13.2 后端接口最终增量
 
 | 接口 | 字段 | 用途 |
 |---|---|---|
@@ -567,7 +591,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 - 本次前端增强**没有改模型、没有加迁移、没有改已部署模型权重**；
 - 报警卡片全轨迹使用现有 detections 接口在前端重建，没有新增轨迹接口。
 
-### 12.3 最终验证用例
+### 13.3 最终验证用例
 
 | 用例 | 结果 |
 |---|---|
@@ -582,6 +606,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 | 视频页“采样帧与判定依据” | 结构化面板：采样统计/阈值判定/10 段评估；可展开分段；非 JSON |
 | 任务页“返回列表”按钮 | 02 方案：蓝色渐变胶囊 + Phosphor ArrowLeft Bold + 白色文字 |
 | 任务页“基本信息” | 4 指标卡 + 进度条 + 媒体参数行 + 判定区；处理中/收尾同步更新 |
+| 任务页底部进度条 | Plyr Clean（02）：5px 圆角轨 + 13px 圆点；报警帧按连续区间合并成红色区间带；点击/拖动跳看、悬停预览正常 |
 
 ### 10.4 设计调研
 
