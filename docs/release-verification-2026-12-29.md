@@ -215,3 +215,36 @@ rgb-t-web:release-test  219MB
 - Release 关联 tag：`v1.0.0`；发布时 GitHub 自动产生的临时 `untagged-*` tag 已删除；
 - 仓库为 public；release 附件含 `rgb-t-v1.0.0-release-assets.zip`（推荐下载）及校验和。
 - 最终可复制给用户的使用方式：下载 zip → 解压 → 复制 `.env.release.example` 为 `.env.release` → 改密钥/密码 → `docker compose -f docker-compose.release.yml --env-file .env.release up -d`。
+
+## 追加：根目录一键启动器（2026-12-29 20:xx）
+
+按用户选择实现“第一种”：zip 根目录 `start.cmd` + `使用说明.txt`，并增强启动器：
+
+- `start.cmd` → `scripts/start-release.ps1`（绕过 PowerShell 执行策略；双击失败/成功窗口会 pause，方便抄管理员密码）；
+- 启动前 preflight：Docker daemon、Docker Compose v2、NVIDIA GPU（`nvidia-smi`）、17800/17880 端口；
+- 首次自动生成 `.env.release`（随机密钥/数据库密码/管理员密码），打印管理员密码；
+- 启动后轮询 `http://localhost:<API_PORT>/health` 最多 150s，READY 后自动打开浏览器；
+- 已运行时再次双击只打印地址并打开页面（幂等）；
+- 新增 `stop.cmd`（`docker compose down`，保留数据卷）；`使用说明.txt` 列出前提、双击步骤、停止/重启、常见问题。
+
+本地验收：
+
+```text
+cmd /c "start.cmd -NoBrowser"
+  [release] Docker daemon: OK
+  [release] Docker Compose version v5.7.0
+  [release] NVIDIA GPU detected; ...
+  [release] starting containers...
+  [release] waiting for API health...
+  [release] READY
+   Web: http://localhost:17880
+
+再次 start.cmd -NoBrowser:
+  [release] release is already running. ...
+
+stop.cmd nopause: release 容器/网络移除，数据卷保留；
+随后 start.cmd -NoBrowser 再次 READY；
+GET /health 200；POST /api/auth/login 200（admin/Release2026）。
+```
+
+> 本次更新只改 zip 附件/启动脚本/文档；GHCR 镜像、`v1.0.0` tag 不变。zip 和 Release 附件已更新。

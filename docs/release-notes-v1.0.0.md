@@ -20,6 +20,7 @@ Release tag：`v1.0.0`
   - 管理员高级设置（36 项参数 + 融合引擎切换 + 引擎状态）。
 - **发布**：
   - release compose 独立项目 `uav-alert-release`，不挂源码、不 `--reload`；
+  - zip 根目录 **`start.cmd`** 一键启动：Docker/Compose/GPU/端口 preflight、首次自动生成随机密钥与管理员密码、等待健康检查、自动打开浏览器；`stop.cmd` 一键停止；
   - API 入口自动 `alembic upgrade head` → `seed_admin` → 单 worker uvicorn；
   - 数据落命名卷 `uav-alert-release_pgdata` / `uav-alert-release_uploads`；
   - 首次启动脚本自动生成随机密钥与管理员密码；
@@ -31,6 +32,8 @@ Release tag：`v1.0.0`
   - `ghcr.io/susansoucia/rgb-t-api:v1.0.0`（GPU，含 AVID RGB/IR 320 + OAFA-lite ep1）
   - `ghcr.io/susansoucia/rgb-t-web:v1.0.0`
 - Release 附件：
+  - `rgb-t-v1.0.0-release-assets.zip`（推荐；解压后双击根目录 `start.cmd`，详见 `使用说明.txt`）
+  - 根目录 `start.cmd` / `stop.cmd` / `使用说明.txt` / `README-RELEASE.md`
   - `docker-compose.release.yml`
   - `.env.release.example`
   - `scripts/start-release.cmd` / `start-release.ps1` / `start-release.sh`

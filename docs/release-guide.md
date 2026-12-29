@@ -15,6 +15,25 @@
 | `scripts/start-release.ps1` / `.sh` | 首次自动生成 `.env.release`（随机密码）并启动 |
 | `scripts/start-release.cmd` / `build-release.cmd` | Windows 双击/绕过执行策略入口（推荐） |
 | `scripts/build-release.ps1` / `.sh` | 构建（可选推送 GHCR）API/Web 镜像 |
+| `start.cmd` / `stop.cmd` | **release 包根目录一键启动/停止**（Windows；内含 preflight/等待/打开浏览器） |
+| `使用说明.txt` | 给用户的中文使用/排障说明 |
+| `README-RELEASE.md` | Release 附件说明 |
+
+## 2.1 用户拿到 Release zip 的最简流程
+
+1. 解压 zip（不要在压缩包里直接双击）；
+2. 确保 Docker Desktop 已启动、NVIDIA GPU 正常（`nvidia-smi` 可用）；
+3. 双击根目录 **`start.cmd`**：
+   - 自动检查 Docker / Compose / NVIDIA GPU / 17800、17880 端口；
+   - 首次自动生成 `.env.release`（随机 `SECRET_KEY` / 数据库密码 / 管理员密码）并打印；
+   - `docker compose up -d`，等待 API `/health` 通过（首次需拉取约 13GB 镜像）；
+   - 自动打开浏览器 `http://localhost:17880`；
+   - 窗口结束前会 `pause`，方便抄写管理员密码；
+4. 再次双击 `start.cmd`：检测到已运行会直接打开页面；
+5. 停止：双击 `stop.cmd`（保留数据）；重置数据：手动 `down -v`（危险）。
+
+> 根目录 `start.cmd` 需要 Docker Desktop + NVIDIA GPU；不是免依赖的 exe。
+> 无 GPU 仅想功能验证：可加 `-SkipGpuCheck` 并手动改 `.env.release` 的 `DETECT_DEVICE=cpu`、`DETECT_HALF=false`，并自行调整 compose 的 GPU 预留（非常慢）。
 
 ## 2. 前置条件
 
