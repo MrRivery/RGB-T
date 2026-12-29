@@ -204,3 +204,14 @@ rgb-t-web:release-test  219MB
 - **待用户完成**：把 `rgb-t-api` 与 `rgb-t-web` 两个 GHCR package 在 GitHub Package settings 里设为 Public。
   GitHub Packages REST API 没有修改容器包可见性的 endpoint（PATCH 404），只能网页操作；
   当前两个包是 private，匿名 `manifests/v1.0.0` 返回 401；设为 Public 后再 publish draft release。
+
+### 发布完成（2026-12-29 19:3x）
+
+- 两个 GHCR package 已由用户设为 **Public**；匿名 GHCR manifest 验证通过：
+  - `rgb-t-api` → 200（856B manifest list）
+  - `rgb-t-web` → 200（856B manifest list）
+- GitHub Release 已正式发布（非 draft / 非 prerelease），14 个附件：
+  - <https://github.com/SusanSoucia/RGB-T/releases/tag/v1.0.0>
+- Release 关联 tag：`v1.0.0`；发布时 GitHub 自动产生的临时 `untagged-*` tag 已删除；
+- 仓库为 public；release 附件含 `rgb-t-v1.0.0-release-assets.zip`（推荐下载）及校验和。
+- 最终可复制给用户的使用方式：下载 zip → 解压 → 复制 `.env.release.example` 为 `.env.release` → 改密钥/密码 → `docker compose -f docker-compose.release.yml --env-file .env.release up -d`。
