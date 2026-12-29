@@ -106,3 +106,25 @@ EXPOSE 8000
 # 多 worker 时 WebSocket 可能连到 A 进程、而检测线程跑在 B 进程，消息永远收不到。
 # 需要横向扩展时：把事件总线换成 Redis Pub/Sub（方案 C），再放开 --workers。
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+
+# ---------------- 发布（API + 模型代码 + 必需权重 + 自动迁移/seed）----------------
+# 构建：docker build -f docker/backend.Dockerfile --target release \
+#          --build-arg TORCH_INDEX=cu126 -t rgb-t-api:v1.0.0 .
+# 说明：
+#   - 只把 AVID 320 RGB/IR 与 OAFA-lite ep1 打进镜像（见 .dockerignore 的 3 条 !）；
+#   - 启动时依次执行 alembic upgrade head、seed_admin（幂等）、uvicorn；
+#   - 单 worker：事件总线为进程内实现，多 worker 会导致 WS 丢失事件；
+#   - 上传/快照写命名卷 /data/uploads；不挂源码、不 reload。
+FROM base AS release
+ENV PYTHONPATH=/app
+COPY backend/ /app
+COPY ml/ /app/ml
+COPY docker/entrypoint.release.sh /usr/local/bin/entrypoint.release.sh
+RUN set -e; \
+    useradd -m -u 10001 appuser; \
+    chmod +x /usr/local/bin/entrypoint.release.sh; \
+    mkdir -p /data/uploads; \
+    chown -R appuser:appuser /app /data/uploads
+USER appuser
+EXPOSE 8000
+ENTRYPOINT ["/usr/local/bin/entrypoint.release.sh"]

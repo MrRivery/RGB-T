@@ -8,7 +8,9 @@
 uav-alert-system/
 ├── README.md                 项目总说明（部分章节仍保留 11 月项目背景口径）
 ├── docker-compose.yml        db + api + web（可选 profile）；GPU 设备与 tracker/融合配置
+├── docker-compose.release.yml 发布编排：独立项目名 uav-alert-release；无源码挂载/无 reload；自动迁移+seed
 ├── .env / .env.example       本地环境 / 模板（.env 不进 git）
+├── .env.release.example      Release 环境模板（真实 .env.release 被忽略，由 start-release 自动生成）
 ├── .gitignore                忽略 .env、data/uploads、*.pt 等
 │
 ├── backend/                  FastAPI 后端（Python 3.11）
@@ -51,9 +53,9 @@ uav-alert-system/
 ├── data/                     运行时数据（.gitignore）
 │   └── uploads/              media/ frames/ renders/ settings/ bench/ demo/ uavcb/ uavcb_split/
 │
-├── docs/                     文档（见 §5）
-├── docker/                   backend/ml/web Dockerfile
-├── scripts/                  环境/镜像辅助脚本（export-images/setup_conda_env）
+├── docs/                     文档（见 §5；release 见 release-guide.md）
+├── docker/                   backend/ml/web Dockerfile；web.release.Dockerfile；entrypoint.release.sh
+├── scripts/                  环境辅助脚本 + build-release / start-release（.ps1 / .sh）
 └── dist/                     旧离线镜像包（uav-images-20261120.tar.gz；非运行依赖）
 ```
 
@@ -154,6 +156,7 @@ ir_yolo11s_640.pt             UAV-CB IR 域权重
 | 前端/UI 选型 | `docs/frontend-fix-log-2026-12-27.md`（最终修复归并）、`docs/trajectory-visualization-options-2026-12-27.md`、`docs/progress-bar-options-2026-12-29.md`、`docs/back-button-options-2026-12-27.html/.png` |
 | 模型/实验 | `docs/model-inventory-2026-12-24.md`、`docs/avid-training-plan-2026-12-09.md`、`docs/exp-*.md`（AVID 单模态/融合/OAFA/UAV-CB/tracker/4050）、`docs/exp-oafa-lite-uavcb-*.json`、`docs/oafa-lite-uavcb-train-*.log` |
 | 部署/运维 | `docs/docker-dev.md`、`docs/server-conda-env.md`、`docs/load-images.md`、`docs/engineering-*.md` |
+| **发布** | `docs/release-guide.md`、`docs/release-verification-2026-12-29.md`、`docker-compose.release.yml`、`.env.release.example` |
 | 历史/背景 | `docs/handover-*.md`、`docs/handoff-*.md`、`docs/demo-improvement-plan.md`、`docs/detection-survey.md`、`docs/training.md` |
 | 素材/图 | `docs/back-button-candidates/`、`docs/*-options-*.png`、`docs/轨迹/进度条对比 HTML` |
 
@@ -184,3 +187,11 @@ uavcb_split/ UAV-CB split 列表
 - `dist/` 是 11 月离线镜像包，不参与运行；
 - `backend/frontend/`、`backend/ml/` 空目录已清理；
 - 历史文档中的旧权重/旧指标（如 0.8376 mAP50 单模态训练日志、AVID 旧 fusion）与当前统一验证口径不要混用，统一看 `model-inventory-2026-12-24.md`。
+
+## 9. Release 入口
+
+- 一键启动：`scripts/start-release.ps1`（Windows） / `scripts/start-release.sh`（POSIX）；首次自动生成 `.env.release` 并打印管理员密码；
+- 构建：`scripts/build-release.ps1` / `.sh`（GPU 默认 `TORCH_INDEX=cu126`；`-Push` 推 GHCR）；
+- 编排：[docker-compose.release.yml](../docker-compose.release.yml)；API 自动 `alembic upgrade head` + `seed_admin`，数据落 `uav-alert-release_pgdata` / `uav-alert-release_uploads`，不动开发项目 `uav-alert`；
+- API 镜像含 AVID RGB/IR 320 + OAFA-lite ep1 权重；默认 `FUSION_ENGINE=feature`，可改 `result`；
+- 完整步骤、GHCR 发布、升级/备份、离线包与已知限制见 [release-guide.md](release-guide.md)。

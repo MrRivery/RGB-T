@@ -1,0 +1,108 @@
+# ============================================================
+# 反无人机检测与预警系统 —— Release 编排（开箱即用）
+#
+# 使用（务必带 --env-file，Compose 用它做 ${...} 变量替换）：
+#   cp .env.release.example .env.release
+#   # 修改 SECRET_KEY / POSTGRES_PASSWORD / SEED_ADMIN_PASSWORD
+#   docker compose -f docker-compose.release.yml --env-file .env.release up -d
+#
+# 特点：镜像只读、不挂源码、不 --reload；API 启动自动迁移 + seed_admin；
+# 上传/快照持久化在命名卷 uploads；数据库在命名卷 pgdata；项目名隔离为
+# uav-alert-release，不会影响本地开发项目 uav-alert。
+# ============================================================
+name: uav-alert-release
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-uav}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 .env.release 设置 POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-uav}
+      TZ: ${TZ:-Asia/Shanghai}
+      PGTZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-uav} -d ${POSTGRES_DB:-uav}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  api:
+    image: ${API_IMAGE:-ghcr.io/susansoucia/rgb-t-api:v1.0.0}
+    env_file:
+      - .env.release
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      # 容器内连服务名 db；下面的密码与 db 服务保持同一来源，避免手改两处
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-uav}:${POSTGRES_PASSWORD:?请在 .env.release 设置 POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-uav}
+      PYTHONPATH: /app
+      SECRET_KEY: ${SECRET_KEY:?请在 .env.release 设置 SECRET_KEY}
+      SEED_ADMIN_USERNAME: ${SEED_ADMIN_USERNAME:-admin}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?请在 .env.release 设置 SEED_ADMIN_PASSWORD}
+      SEED_ADMIN_DISPLAY: ${SEED_ADMIN_DISPLAY:-系统管理员}
+      # ---- 检测/融合默认值：与当前 AVID 320 + OAFA-lite 部署一致 ----
+      DETECTOR_BACKEND: ${DETECTOR_BACKEND:-ultralytics}
+      RGB_WEIGHTS: ${RGB_WEIGHTS:-/app/ml/weights/avid_rgb_single_y11s_320.pt}
+      IR_WEIGHTS: ${IR_WEIGHTS:-/app/ml/weights/avid_ir_single_y11s_320.pt}
+      RGB_IMGSZ: ${RGB_IMGSZ:-320}
+      IR_IMGSZ: ${IR_IMGSZ:-320}
+      FUSION_ENGINE: ${FUSION_ENGINE:-feature}
+      FEATURE_CKPT: ${FEATURE_CKPT:-/app/ml/weights/oafa_lite_ep1.pt}
+      DETECT_DEVICE: ${DETECT_DEVICE:-0}
+      DETECT_HALF: ${DETECT_HALF:-true}
+      MAX_PROCESS_FRAMES: ${MAX_PROCESS_FRAMES:-0}
+      SAVE_ALL_FRAMES: ${SAVE_ALL_FRAMES:-false}
+      FUSION_CANDIDATE_CONFIDENCE: ${FUSION_CANDIDATE_CONFIDENCE:-0.01}
+      # ---- tracker：当前验证配置 ----
+      TRACKING_ENABLED: ${TRACKING_ENABLED:-true}
+      TRACK_CONFIRM_HITS: ${TRACK_CONFIRM_HITS:-3}
+      TRACK_MAX_MISSES: ${TRACK_MAX_MISSES:-3}
+      TRACK_GATE_MIN: ${TRACK_GATE_MIN:-0.02}
+      TRACK_MIN_MOTION: ${TRACK_MIN_MOTION:-0.06}
+      TRACK_HIGH_SCORE_CONFIRM: ${TRACK_HIGH_SCORE_CONFIRM:-0.65}
+      TRACK_MOTION_MODE: ${TRACK_MOTION_MODE:-max}
+      TRACK_MOTION_RECENT_K: ${TRACK_MOTION_RECENT_K:-5}
+      TRACK_DEDUP_GHOSTS: ${TRACK_DEDUP_GHOSTS:-true}
+      TRACK_TENTATIVE_SCORE_SCALE: ${TRACK_TENTATIVE_SCORE_SCALE:-0.5}
+      TRACK_STATIC_SCORE_SCALE: ${TRACK_STATIC_SCORE_SCALE:-0.3}
+      ALLOW_SELF_REGISTER: ${ALLOW_SELF_REGISTER:-true}
+      WARMUP_ON_START: ${WARMUP_ON_START:-true}
+    ports:
+      - "${API_PORT:-17800}:8000"
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 60s
+    restart: unless-stopped
+
+  web:
+    image: ${WEB_IMAGE:-ghcr.io/susansoucia/rgb-t-web:v1.0.0}
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+    ports:
+      - "${WEB_PORT:-17880}:5173"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  uploads:

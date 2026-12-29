@@ -1,5 +1,6 @@
 # 环境与密钥
 .env
+.env.release
 .venv/
 venv/
 __pycache__/
