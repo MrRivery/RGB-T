@@ -581,7 +581,7 @@ bbd3771 fix(alerts): straighten alert pin and fade overlapped start marker
 **关键提交**
 
 ```text
-`ce1fce6 fix(ui): remove first-frame preview tip from upload UI`
+`b3966bd fix(ui): remove first-frame preview tip from upload UI`
 ```
 
 ---
