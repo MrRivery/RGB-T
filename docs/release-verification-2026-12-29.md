@@ -191,3 +191,16 @@ rgb-t-web:release-test  219MB
   - `[info] 检测模型预热完成`；
   - `GET /health` 200、`POST /api/auth/login` 200、web `login.html` 200；
 - 当前 release 运行（17800/17880）对应正式从零构建镜像；开发版 api/web 仍保持停止状态。
+
+## 推送 GHCR / GitHub Release 状态（2026-12-29 18:5x）
+
+- `v1.0.0` 镜像已推送到 GHCR：
+  - `ghcr.io/susansoucia/rgb-t-api:v1.0.0`（digest `sha256:77795429ac1577466ef153d45b64e20ea7233d59a13f9d04d8dbf365277e3cbc`）
+  - `ghcr.io/susansoucia/rgb-t-web:v1.0.0`（digest `sha256:2c121cffb970afab146a4206271d9f13276a5daa8c66dc9cbabcdb6a4676e8fd`）
+- git tag `v1.0.0` 已创建并推送，指向 `main` 的 `fe1a9bd`；
+- GitHub Release 已创建为 **draft**（id `502238185`），附件：
+  - `rgb-t-v1.0.0-release-assets.zip`（推荐；保留 `.env.release.example` 文件名）
+  - `docker-compose.release.yml`、`.env.release.example` 对应 zip、各启动/构建脚本、发布指南/notes/验收记录、`SHA256SUMS.txt`
+- **待用户完成**：把 `rgb-t-api` 与 `rgb-t-web` 两个 GHCR package 在 GitHub Package settings 里设为 Public。
+  GitHub Packages REST API 没有修改容器包可见性的 endpoint（PATCH 404），只能网页操作；
+  当前两个包是 private，匿名 `manifests/v1.0.0` 返回 401；设为 Public 后再 publish draft release。
