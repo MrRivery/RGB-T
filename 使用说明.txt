@@ -1,0 +1,94 @@
+RGB-T 反无人机检测与预警系统 v1.0.0 — 使用说明
+============================================================
+
+一、这是什么
+
+这是一个“开箱即用”的 Docker 部署包：
+  - 程序本体在 GHCR 镜像里（首次运行会自动下载，约 13GB）
+  - 本压缩包提供：一键启动脚本、配置模板、说明文档
+  - 启动后通过浏览器访问，不需要安装 Python/PostgreSQL
+
+二、运行前提（必须满足）
+
+1. Windows 10/11，已安装并启动 Docker Desktop（推荐 WSL2 后端）
+2. NVIDIA GPU + 已安装 NVIDIA 驱动 + Docker GPU 透传
+   （在终端执行 nvidia-smi 应能看到显卡）
+3. 能访问互联网，用于首次拉取 GHCR 镜像（约 13GB）
+4. 端口 17800（API）和 17880（Web）未被占用
+
+三、怎么启动（推荐：双击）
+
+1. 把 zip 全部解压到任意文件夹（不要在压缩包里直接双击运行！）
+2. 确认 Docker Desktop 已启动（右下角 Docker 图标显示运行中）
+3. 双击根目录的 start.cmd
+   - 首次启动会自动生成 .env.release（随机密钥/数据库密码/管理员密码）
+   - 窗口里会打印：
+         admin username: admin
+         admin password: xxxxxxxxxxxxxxxx
+     请把这个密码保存下来
+   - 首次需要下载约 13GB 镜像，时间取决于网速；窗口会显示等待状态
+   - 健康检查通过后会自动打开浏览器： http://localhost:17880
+   - 如果窗口提示失败，先按窗口提示处理，或看下面的“常见问题”
+
+4. 登录
+   地址：http://localhost:17880
+   账号：admin
+   密码：start.cmd 窗口里打印的 admin password
+
+四、停止 / 再次启动 / 切回开发版
+
+- 停止（保留数据和设置）：双击根目录的 stop.cmd
+  或执行：docker compose -f docker-compose.release.yml --env-file .env.release down
+- 再次启动：再双击 start.cmd 即可；已运行时只会打开页面
+- 数据保存在 Docker 命名卷 uav-alert-release_pgdata 与 uav-alert-release_uploads 中，
+  停止/重启不会丢；删除数据（危险）：
+  docker compose -f docker-compose.release.yml --env-file .env.release down -v
+
+五、常见问题
+
+1. 双击 start.cmd 提示 Docker 未启动
+   → 先启动 Docker Desktop，等它显示 Engine running 后再双击。
+
+2. 提示 NVIDIA GPU 未检测到
+   → 检查显卡驱动和 nvidia-smi；本 release 镜像按 GPU 运行设计。
+   无 GPU 仅想验证流程：可在 release 的 .env.release 中改
+   DETECT_DEVICE=cpu、DETECT_HALF=false，并自行调整 compose 的 GPU 预留；
+   功能可用但推理会非常慢，不建议演示/生产。
+
+3. 提示端口 17800 或 17880 被占用
+   → 如果开发版正在运行：先执行 docker compose stop api web（不会删开发数据）。
+   → 也可查占用：netstat -ano | findstr :17800
+
+4. 提示 .env.release 还是 change-me-* 占位值
+   → 删除 .env.release 后重新双击 start.cmd，让它自动生成随机值；
+     或者手动修改 .env.release 里所有 change-me-*。
+   → 如果已经用占位值启动过：先 down -v 重置，再重新启动。
+
+5. 登录 401 / 密码不对
+   → 管理员密码只在首次初始化数据库时由 .env.release 的 SEED_ADMIN_PASSWORD 决定。
+   如果你改过 .env.release 但数据库已存在，改密码不会更新已有账号；
+   需要 down -v 重置（会删 release 数据）或按管理员改密流程处理。
+   → 看 API 日志：docker compose -f docker-compose.release.yml --env-file .env.release logs -f api
+
+6. 首次启动很慢 / 卡在拉镜像
+   → API 镜像约 13GB，属正常；保持网络，窗口日志会继续。
+   → 镜像包是公开的：ghcr.io/susansoucia/rgb-t-api:v1.0.0
+                    ghcr.io/susansoucia/rgb-t-web:v1.0.0
+   如遇限速，检查网络或先 docker pull。
+
+7. 想手动构建/推送镜像
+   → 看 docs/release-guide.md；scripts/build-release.cmd 支持构建与 -Push。
+
+六、更多文档
+
+- docs/release-guide.md        发布/升级/备份/端口/排障完整说明
+- docs/release-notes-v1.0.0.md  本版本功能与已知限制
+- docs/release-verification-2026-12-29.md 验收记录
+
+默认端口：
+  Web:    http://localhost:17880
+  API:    http://localhost:17800
+  Health: http://localhost:17800/health
+  Docs:   http://localhost:17800/docs
+
+适用于 Windows PowerShell 5.1+ / Docker Desktop；Linux/macOS 使用 start.sh / stop.sh。
